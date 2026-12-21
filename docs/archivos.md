@@ -86,11 +86,11 @@ El remote de la página `/rendimiento`, en el puerto 3004. Enseña datos de esta
 - `src/index.ts` — entrada vacía.
 - `src/App.tsx` — el módulo expuesto: pinta `Performance`.
 - `src/global.d.ts` — tipo de `window.__INDICAST_REMOTES__`, que la página usa para saber de qué remote es cada script.
-- `src/performance/Performance.tsx` — la página: peticiones por MFE y por origen (red, caché, compartida, guardada, error y fuera de la capa), métricas de prefetch (aciertos, tiempo ahorrado y bytes sin usar), peticiones duplicadas, JavaScript descargado por pieza, la tabla «Presupuestos de CI», las Web Vitals con su valoración y la lista «Qué se ha hecho». Se vuelve a pintar cada 2 s mientras está a la vista.
+- `src/performance/Performance.tsx` — la página, para quien no es técnico. Empieza con cuatro preguntas respondidas con una cifra grande y una frase: «¿Va rápida?», «¿Cuánto pesa?», «¿Cuánto usa internet?» y «¿Acierta la predicción?». Sigue con «Qué hace la app para ir rápida», en lenguaje llano. Al final, «Las cifras exactas»: un desplegable nativo con las tablas de peticiones por MFE y por origen, la predicción, el JavaScript por pieza, los presupuestos de CI, las Web Vitals y, solo si los hay, los avisos de peticiones duplicadas. Se vuelve a pintar cada 2 s mientras está a la vista, sin cerrar el desplegable.
 - `src/performance/scripts.ts` — `scriptPieces`: agrupa las entradas de Resource Timing de los `.js` por pieza (el shell, cada remote y cada chunk `lazy-*`) con número de archivos, bytes comprimidos, bytes por la red y archivos cuyo tamaño no da el navegador por falta de `Timing-Allow-Origin`.
 - `src/performance/vitals.ts` — `watchVitals`: empieza una sola vez a observar LCP, CLS e INP con `web-vitals` y reparte cada medida a quien escuche.
 - `src/performance/budgets.ts` — expone `__BUDGETS__` como `budgets`.
-- `src/performance/Performance.test.tsx` — peticiones por MFE, prefetch, duplicadas, JavaScript por pieza, Web Vitals (también sin soporte del navegador) y la actualización periódica.
+- `src/performance/Performance.test.tsx` — el resumen sin jerga (falla si aparecen términos como MFE, caché o LCP), peticiones por MFE, prefetch, duplicadas solo si las hay, JavaScript por pieza, Web Vitals (también sin soporte del navegador) y la actualización periódica.
 
 ## packages/shell-api
 
@@ -189,10 +189,10 @@ Tests de Playwright contra los builds de producción, con un perfil de móvil An
 - `data-layer.spec.ts` — una petición hecha fuera de la capa de datos aparece en el registro como «sin atribuir».
 - `search-prediction.spec.ts` — una predicción acertada abre el detalle sin esperar a la red, las sugerencias con el buscador vacío, borrar el historial y el foco al volver de un podcast frecuente.
 - `error-monitoring.spec.ts` — con un DSN falso (`sentry.invalid`) y los envíos interceptados: un remote que falla se envía con su nombre, un chunk diferido que no llega se envía como aviso y, sin errores, no se descarga el código de monitorización.
-- `insight-pages.spec.ts` — si el remote de `/rendimiento` no carga, el catálogo sigue funcionando; en un navegador real, la página cuenta el JavaScript de cada remote.
+- `insight-pages.spec.ts` — si el remote de `/rendimiento` no carga, el catálogo sigue funcionando; en un navegador real, la página cuenta el JavaScript de cada remote; el detalle técnico empieza plegado y se abre con el teclado.
 - `design-system.spec.ts` — en la demo sin framework, los componentes funcionan, los controles miden al menos 44 px y el foco siempre se ve. En el shell, los iconos no hacen peticiones ni cambian el nombre accesible, las vistas aparecen con un fundido breve y, con movimiento reducido, no hay fundido ni brillo.
 - `shell-design-system.spec.ts` — el primer render no espera al chunk `lazy-ui`.
-- `desktop-layout.spec.ts` — en pantallas anchas, el contenido se centra, el catálogo se reparte en columnas sin cambiar el orden y `/rendimiento` en dos columnas con las cifras bajo su cabecera; ninguna vista tiene scroll horizontal entre 320 y 1920 px.
+- `desktop-layout.spec.ts` — en pantallas anchas, el contenido se centra, el catálogo se reparte en columnas sin cambiar el orden y `/rendimiento` pone sus cuatro respuestas de dos en dos, con las cifras del detalle bajo su cabecera; ninguna vista tiene scroll horizontal entre 320 y 1920 px.
 
 ## scripts
 

@@ -859,29 +859,28 @@
     color: var(--ic-ink);
   }
 
-  .ic-figures {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(8rem, 1fr));
-    gap: var(--ic-space-3);
-    margin: var(--ic-space-3) var(--ic-space-4) 0;
-  }
-
-  /* El valor, abajo: con un término de dos líneas al lado, las cifras de una fila siguen alineadas. */
-  .ic-figures > div {
-    display: flex;
-    flex-direction: column;
-  }
-
-  .ic-figures dt {
-    font-size: 12px;
+  /* Cada respuesta del resumen (simplify-performance-page, D6): la cifra grande y, debajo, qué mide. */
+  .ic-answer {
+    margin: var(--ic-space-2) var(--ic-space-4) 0;
+    font-size: 14px;
     color: var(--ic-muted);
   }
 
-  .ic-figures dd {
-    margin: auto 0 0;
+  .ic-answer__value {
+    display: block;
     font-family: var(--ic-mono);
-    font-size: 18px;
+    font-size: 32px;
     font-weight: 700;
+    line-height: 1.15;
+    color: var(--ic-ink);
+  }
+
+  /* El desplegable del detalle técnico (D3): marcador nativo, 44 px de alto y el foco de siempre. */
+  .ic-details > summary {
+    padding: 10px var(--ic-space-4);
+    font-weight: 600;
+    line-height: 1.5;
+    cursor: pointer;
   }
 
   .ic-rating {
@@ -893,7 +892,7 @@
   }
 
   /* Iconos (add-loading-feedback, D2). SVG embebidos como máscara: sin peticiones, del color del
-     texto (también el forzado) y sin texto propio, así que no cambian el nombre accesible. */
+     texto (con colores forzados, CanvasText) y sin texto propio: no cambian el nombre accesible. */
   [data-icon]::before,
   .ic-back::before,
   .ic-field::before,

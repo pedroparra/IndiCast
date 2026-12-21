@@ -9,7 +9,7 @@ Qué hace la app:
 - **[Con mala conexión o sin ella](#capa-de-datos)**: lo descargado se guarda 24 h en el dispositivo, se muestra sin red con un aviso y se refresca al volver la conexión.
 - **[Predicción de búsquedas](#predicción-de-búsquedas)**: la app aprende en el dispositivo qué se consulta y prepara el detalle probable antes de que se abra, sin multiplicar la carga del backend.
 - **[Monitorización de errores](#monitorización-de-errores)**: Sentry solo se descarga cuando hay un error que enviar, y cada evento dice qué microfrontend falló.
-- **[Página de rendimiento](#página-de-rendimiento)**: en la propia app, lo que hace con las peticiones, el JavaScript que ha descargado cada pieza y las Web Vitals, medidos en el dispositivo.
+- **[Página de rendimiento](#página-de-rendimiento)**: en la propia app y sin jerga, si va rápida, cuánto pesa, cuánto usa internet y si acierta la predicción, medido en el dispositivo. Las cifras exactas, en un desplegable.
 
 Cómo está construida:
 
@@ -29,7 +29,7 @@ El mismo código en escritorio y en el móvil: cada vista se adapta al ancho que
   </tr>
   <tr>
     <td><img src="docs/capturas/escritorio-episodio.webp" alt="Detalle de un episodio en escritorio: el enlace «Volver al podcast» arriba, título, fecha y duración, el reproductor de audio y la descripción."></td>
-    <td><img src="docs/capturas/escritorio-rendimiento.webp" alt="Página de rendimiento en escritorio: peticiones por MFE, predicción de búsquedas, peticiones duplicadas, JavaScript descargado, «Presupuestos de CI» y Web Vitals, en dos columnas."></td>
+    <td><img src="docs/capturas/escritorio-rendimiento.webp" alt="Página de rendimiento en escritorio: cuatro respuestas de dos en dos, cada una con una cifra grande (¿Va rápida?, ¿Cuánto pesa?, ¿Cuánto usa internet? y ¿Acierta la predicción?), la lista «Qué hace la app para ir rápida» y el desplegable «Detalle técnico», cerrado."></td>
   </tr>
 </table>
 
@@ -38,7 +38,7 @@ El mismo código en escritorio y en el móvil: cada vista se adapta al ancho que
     <td width="25%"><img src="docs/capturas/movil-catalogo.webp" alt="Catálogo en el móvil, en una sola columna."></td>
     <td width="25%"><img src="docs/capturas/movil-podcast.webp" alt="Detalle de un podcast en el móvil: el enlace «Volver al catálogo», la cabecera del podcast y la tabla de episodios debajo."></td>
     <td width="25%"><img src="docs/capturas/movil-episodio.webp" alt="Detalle de un episodio en el móvil: el enlace «Volver al podcast», la cabecera del podcast, el título y el reproductor."></td>
-    <td width="25%"><img src="docs/capturas/movil-rendimiento.webp" alt="Página de rendimiento en el móvil, con los bloques uno debajo de otro."></td>
+    <td width="25%"><img src="docs/capturas/movil-rendimiento.webp" alt="Página de rendimiento en el móvil: las respuestas una debajo de otra, con su cifra grande y una frase que la explica."></td>
   </tr>
 </table>
 
@@ -56,6 +56,12 @@ Cambios aplicados:
 - [`add-insight-pages`](openspec/changes/archive/2026-12-21-add-insight-pages/): la página `/rendimiento` en un remote nuevo, `mf-insights` (7,7 KB gzip). Muestra las peticiones de la sesión, la predicción, el JavaScript descargado y las Web Vitals. El shell crece 141 B ([detalle](#página-de-rendimiento)).
 
 - [`add-desktop-layout`](openspec/changes/archive/2026-12-21-add-desktop-layout/): el diseño en pantallas anchas. Una columna de página centrada, el catálogo en columnas en el orden del teclado, el detalle alineado y `/rendimiento` como panel de dos columnas. Cada vista se adapta al ancho de su contenedor, no al del viewport. Casi todo CSS: +338 B, y la vista de 360 px queda como estaba ([detalle](#vistas)).
+
+- [`add-back-links`](openspec/changes/archive/2026-12-21-add-back-links/): «Volver al catálogo» y «Volver al podcast» encima de los detalles. Vuelven por el historial si la vista anterior es su destino (con el filtro, el orden y el foco como estaban) y, si se entró por un enlace directo, llevan al destino sin salir de la app.
+
+- [`add-loading-feedback`](openspec/changes/archive/2026-12-21-add-loading-feedback/): esqueletos mientras cargan el catálogo y el detalle, con las clases de la vista real para que nada salte, cuatro iconos SVG embebidos en el CSS (volver, buscar, reintentar y sin conexión) y un fundido breve al aparecer las vistas. Sin movimiento con la preferencia de movimiento reducido. El CSS del shell sigue en su budget de 4 KB.
+
+- [`simplify-performance-page`](openspec/changes/archive/2026-12-21-simplify-performance-page/): `/rendimiento` para quien no es técnico. Cuatro preguntas respondidas con una cifra y una frase, lo que hace la app para ir rápida en lenguaje llano y las tablas de siempre en un desplegable «Detalle técnico».
 
 - [`add-audio-fallback`](openspec/changes/archive/2026-12-21-add-audio-fallback/): si el audio de un episodio no carga (un bloqueador de anuncios, la red), la vista lo dice junto al reproductor y ofrece abrirlo en otra pestaña, en vez de dejar un botón gris que no responde. +150 B en `mf-podcast`.
 
@@ -171,13 +177,22 @@ Los E2E lo prueban sin cuenta: sirven otro `monitoring.config.js` con un DSN de 
 
 ## Página de rendimiento
 
-`/rendimiento` muestra qué está haciendo la app en este dispositivo, sin herramientas de desarrollo. La sirve su propio remote, `mf-insights` (puerto 3004): se despliega por su lado y, si cae, el catálogo sigue. El shell solo paga la ruta y la navegación (+141 B).
+`/rendimiento` muestra cómo va la app en este dispositivo, sin herramientas de desarrollo y sin jerga. La sirve su propio remote, `mf-insights` (puerto 3004): se despliega por su lado y, si cae, el catálogo sigue. El shell solo paga la ruta y la navegación (+141 B).
 
-- **Peticiones de la sesión**, por MFE y por origen: red, caché, compartida con otra en curso, guardada, error y fuera de la capa.
+Arriba, cuatro preguntas, cada una con una cifra grande y una frase que la explica:
+
+- **¿Va rápida?** Cuánto tardó en verse el contenido principal, si se movió al cargar y cuánto tarda en responder a un toque.
+- **¿Cuánto pesa?** El código descargado en esta visita, comprimido, y el límite que no puede pasar para arrancar.
+- **¿Cuánto usa internet?** Cuántas peticiones se sirvieron sin salir a la red, porque ya estaban guardadas o porque otra parte de la app las estaba pidiendo.
+- **¿Acierta la predicción?** De lo que preparó en segundo plano, cuánto abriste después, y cuánto tiempo te ahorró.
+
+Sigue «Qué hace la app para ir rápida», en lenguaje llano. Al final, «Las cifras exactas»: un desplegable nativo (`<details>`), cerrado al entrar, con lo que mira un desarrollador:
+
+- **Peticiones de la sesión**, por MFE y por origen: red, caché, compartida con otra en curso, guardada, error y fuera de la capa, con una leyenda de cada origen.
 - **Predicción**: prefetch, aciertos, tiempo ahorrado y bytes descargados sin usar.
-- **Peticiones duplicadas**: cada URL pedida con dos claves y los MFEs que la pidieron.
 - **JavaScript descargado** por cada pieza (Resource Timing), junto a los budgets que CI hace cumplir, inyectados desde `.size-limit.json` en el build. Los remotes envían `Timing-Allow-Origin` para que el navegador dé su tamaño. Sin esa cabecera, la página lo dice en vez de mostrar un cero.
 - **Web Vitals de la carga** (LCP, CLS e INP) con su valoración. Las mide `web-vitals` 6.2.3 en un chunk aparte (3,0 KB) que solo se descarga al abrir la página. Calcular el INP a mano es lo que la guía de Chrome desaconseja.
+- **Peticiones duplicadas**, solo si la capa de datos ha avisado de alguna: cada URL pedida con dos claves y los MFEs que la pidieron.
 
 Leer los datos no hace peticiones: la página consulta el cliente de datos cada 2 segundos, y solo mientras está a la vista.
 
@@ -215,8 +230,8 @@ pnpm preview   # compila el shell y los remotes y sirve los builds en los mismos
 5. **Lo que se salta la capa de datos se ve.** Con `pnpm preview` abierto, ejecuta en la consola de DevTools `await fetch('/remotes.config.js?prueba')` y después `__INDICAST_DATA__.records()`: la petición aparece como `unattributed`, a nombre de «sin atribuir», porque no pasó por la capa.
 6. **Dos remotes, una petición.** Abre directamente un podcast (por ejemplo <http://localhost:3000/podcast/1535809341>) y pulsa «IndiCast» para ir al catálogo. `__INDICAST_DATA__.records()` muestra el top 100 pedido a la red una sola vez, a nombre de `mf-podcast`, y servido desde la caché al catálogo. Cada remote trae su propia copia de la consulta: lo que los une es la clave.
 7. **La predicción.** Con `pnpm preview`, escribe en el buscador el nombre completo de un podcast (o pégalo) y espera medio segundo. `__INDICAST_DATA__.records().filter((r) => r.prefetch)` muestra su detalle ya pedido, con prioridad baja. Ábrelo: aparece sin «Cargando», y `__INDICAST_DATA__.prefetch().hits` vale 1. Abre un podcast dos veces y vuelve al inicio: aparece en «Consultados a menudo».
-8. **La página de rendimiento.** Recorre el catálogo y un par de podcasts y pulsa «Rendimiento»: verás las peticiones de cada MFE, cuántas no salieron a la red, el JavaScript que ha descargado cada pieza y las Web Vitals de la carga.
-9. **Escritorio y móvil con el mismo código.** Abre el catálogo en una ventana ancha y estréchala poco a poco: pasa de tres columnas a dos y a una sin recargar, y con el tabulador el foco recorre los podcasts en el orden en que se leen. En `/rendimiento`, a 360 px la tabla de peticiones muestra una sombra en el borde por el que tiene más columnas.
+8. **La página de rendimiento.** Recorre el catálogo y un par de podcasts y pulsa «Rendimiento»: arriba verás si va rápida, cuánto pesa, cuánto ha usado internet y si ha acertado la predicción. Abre «Detalle técnico» para ver las peticiones de cada MFE, el JavaScript que ha descargado cada pieza y las Web Vitals de la carga.
+9. **Escritorio y móvil con el mismo código.** Abre el catálogo en una ventana ancha y estréchala poco a poco: pasa de tres columnas a dos y a una sin recargar, y con el tabulador el foco recorre los podcasts en el orden en que se leen. En `/rendimiento`, con «Detalle técnico» abierto, a 360 px la tabla de peticiones muestra una sombra en el borde por el que tiene más columnas.
 
 ## Vistas
 
@@ -231,7 +246,7 @@ En escritorio, el contenido ocupa una columna centrada de 72rem como máximo, y 
 
 - **Catálogo**: a partir de 40rem de área, las filas se reparten en columnas de 20rem como mínimo (tres a 1280 px), por filas y en el orden del DOM, que es el del tabulador y el del lector de pantalla. Las portadas no crecen: no se descarga ni un byte más.
 - **Detalle**: la barra lateral y la tabla, alineadas con el borde de la columna.
-- **`/rendimiento`**: un panel de dos columnas. Las tablas que no caben muestran una sombra en el borde por el que hay más columnas.
+- **`/rendimiento`**: las cuatro respuestas de dos en dos; lo demás, a todo el ancho. Las tablas del detalle que no caben muestran una sombra en el borde por el que hay más columnas.
 - **Ningún scroll horizontal** de 320 a 1920 px: un E2E abre las cuatro vistas a 320, 768, 1280 y 1920 px y lo comprueba.
 
 Lo que se ha hecho para que pesen poco en un móvil modesto:

@@ -107,7 +107,7 @@ El shell SHALL cargar el design system una sola vez para todos los microfrontend
 - **THEN** la cabecera y el contenido se pintan antes, y los componentes se activan al llegar su código
 
 ### Requirement: Diseño en pantallas anchas
-Con un viewport ancho, el contenido SHALL ocupar una columna centrada de 72rem como máximo, con la cabecera y la navegación alineadas con ella. Las vistas SHALL adaptarse al ancho de su contenedor: el catálogo en columnas, en el mismo orden que recorre el teclado, y la página de rendimiento en dos columnas de bloques. Ninguna vista MUST hacer scroll horizontal entre 320 y 1920 px de ancho.
+Con un viewport ancho, el contenido SHALL ocupar una columna centrada de 72rem como máximo, con la cabecera y la navegación alineadas con ella. Las vistas SHALL adaptarse al ancho de su contenedor: el catálogo en columnas, en el mismo orden que recorre el teclado, y las respuestas del resumen de la página de rendimiento de dos en dos. Ninguna vista MUST hacer scroll horizontal entre 320 y 1920 px de ancho.
 
 #### Scenario: En una pantalla ancha, el contenido se centra y la cabecera se alinea con él
 - **WHEN** se abren el catálogo y el detalle de un podcast con un viewport de 1280 px
@@ -119,10 +119,10 @@ Con un viewport ancho, el contenido SHALL ocupar una columna centrada de 72rem c
 
 #### Scenario: En una pantalla ancha, la página de rendimiento coloca sus bloques en dos columnas
 - **WHEN** se abre `/rendimiento` con un viewport de 1280 px
-- **THEN** la predicción y las peticiones duplicadas comparten fila, las peticiones por MFE ocupan el ancho entero, y a 360 px todos los bloques van uno debajo de otro
+- **THEN** las cuatro respuestas del resumen van de dos en dos, en el orden en que se leen, el detalle técnico ocupa el ancho entero, y a 360 px todos los bloques van uno debajo de otro
 
 #### Scenario: Las cifras de las tablas de rendimiento quedan bajo su cabecera
-- **WHEN** se abre `/rendimiento` con un viewport de 1280 px
+- **WHEN** se abre `/rendimiento` con un viewport de 1280 px y se despliega su detalle técnico
 - **THEN** en cada columna numérica de sus tablas, la cabecera y las cifras se alinean por la derecha
 
 #### Scenario: Ninguna vista hace scroll horizontal entre 320 y 1920 px

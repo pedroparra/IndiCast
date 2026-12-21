@@ -315,3 +315,24 @@ Los dos, porque el cambio toca el CSS del shell, que va justo de budget, y los e
   - Que «Cargando el podcast» no se oiga dos veces (el título con foco y el estado oculto): ya pasaba antes del cambio y no se ha comprobado con un lector real.
   - Un tono más oscuro para los huesos: son decorativos y están ocultos, y la carga la dice el texto.
 - **Sin comprobar:** lectores de pantalla reales, el modo de alto contraste real de Windows (se usó la emulación de Chromium), navegadores sin `mask` y un dispositivo físico.
+
+### `a11y-reviewer` sobre `simplify-performance-page` (2026-12-21)
+
+- **Veredicto:** aprobado con cambios, sin fallos de WCAG 2.2 AA. Los cambios que pidió son de comprensión y de robustez.
+- **Lo que comprobó:** con Playwright a 320, 360 y 1280 px:
+  - los encabezados con el detalle plegado y abierto;
+  - el `<summary>`: su rol y estado, la tabulación, que Intro y Espacio lo abren, el tamaño (44 px) y el foco visible, también con colores forzados;
+  - que el repintado cada 2 s no mueve el foco, el scroll ni el desplegable;
+  - el contraste de cifras, etiquetas y valoraciones (de 7,87:1 a 19,46:1);
+  - reflow, espaciado de 1.4.12, texto al 200 % simulado y zoom al 200 %;
+  - la regex de jerga sobre el texto real de la página.
+- **Se aplicó:**
+  - Si el navegador no mide una cifra, el resumen lo dice: «porque este navegador no mide lo que tarda en verse el contenido principal», «Se movió al cargar: este navegador no lo mide». Si aún no la ha medido, también: «sin medida todavía». Antes decía «sin medida» en los dos casos, y la cifra con su etiqueta se leía «sin medida en verse el contenido principal».
+  - La valoración de la cifra dice qué es («Valoración: bueno»): suelta, el lector la leía pegada a la etiqueta.
+  - En las frases, las unidades van sin abreviar con `Intl.NumberFormat` («1841 milisegundos», «900 bytes»). Las tablas del detalle siguen con «ms» y «KB».
+  - El test de jerga también pasa por la página sin datos y en un navegador que no mide nada.
+  - El `<summary>` usa `line-height: 1.5`, que crece con el texto (−2 B de CSS). La tabla de peticiones no se pinta si no hay ninguna. «Se mide al tocar o pulsar algo», porque INP también mide las teclas. Fuera un comentario duplicado.
+- **No se aplicó:**
+  - Dar `tabIndex` a las regiones con scroll solo cuando desbordan: es el patrón que pide axe y costaría unos 150–200 B.
+  - Los encabezados `.ic-meta` en mayúsculas y «En línea» con zoom al 200 % en 160 px CSS: quedan fuera de este cambio y por debajo de los 320 px CSS que exige 1.4.10.
+- **Sin comprobar:** lectores de pantalla reales (cómo pronuncian «0,4 s» o los encabezados en mayúsculas), WebKit y Firefox (incluido el caso sin LCP en un navegador de verdad), el zoom solo de texto real y un dispositivo físico.

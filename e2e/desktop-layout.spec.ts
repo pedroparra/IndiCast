@@ -34,6 +34,8 @@ async function openPerformance(page: Page) {
     .getByRole('navigation', { name: 'Secciones' })
     .getByRole('link', { name: 'Rendimiento' })
     .click();
+  // Con el detalle técnico desplegado: sus tablas también cuentan para el ancho y la alineación.
+  await page.locator('summary', { hasText: 'Detalle técnico' }).click();
   await expect(page.getByRole('table', { name: 'JavaScript descargado en esta sesión' })).toBeVisible();
 }
 
@@ -97,18 +99,26 @@ test('En una pantalla ancha, la página de rendimiento coloca sus bloques en dos
   await openPerformance(page);
   const block = (name: string) =>
     page.locator('section.ic-insight', { has: page.getByRole('heading', { level: 2, name, exact: true }) });
-  const prediction = await box(block('Predicción de búsquedas'));
-  const duplicates = await box(block('Peticiones duplicadas'));
-  const requests = await box(block('Peticiones'));
-  expect(duplicates.y).toBe(prediction.y);
-  expect(duplicates.x).toBeGreaterThan(prediction.x + prediction.width - 1);
-  expect(requests.width).toBeGreaterThanOrEqual(prediction.width * 2);
+  // Las cuatro respuestas, de dos en dos y en el orden en que se leen.
+  const speed = await box(block('¿Va rápida?'));
+  const weight = await box(block('¿Cuánto pesa?'));
+  const internet = await box(block('¿Cuánto usa internet?'));
+  const prediction = await box(block('¿Acierta la predicción?'));
+  expect(weight.y).toBe(speed.y);
+  expect(weight.x).toBeGreaterThan(speed.x + speed.width - 1);
+  expect(internet.x).toBe(speed.x);
+  expect(internet.y).toBeGreaterThanOrEqual(speed.y + speed.height);
+  expect(prediction.y).toBe(internet.y);
+  expect(prediction.x).toBe(weight.x);
+  // El detalle técnico, a todo el ancho.
+  const details = await box(block('Las cifras exactas'));
+  expect(details.width).toBeGreaterThanOrEqual(speed.width * 2);
 
   await page.setViewportSize({ width: 360, height: 740 });
-  const narrowPrediction = await box(block('Predicción de búsquedas'));
-  const narrowDuplicates = await box(block('Peticiones duplicadas'));
-  expect(narrowDuplicates.x).toBe(narrowPrediction.x);
-  expect(narrowDuplicates.y).toBeGreaterThanOrEqual(narrowPrediction.y + narrowPrediction.height);
+  const narrowSpeed = await box(block('¿Va rápida?'));
+  const narrowWeight = await box(block('¿Cuánto pesa?'));
+  expect(narrowWeight.x).toBe(narrowSpeed.x);
+  expect(narrowWeight.y).toBeGreaterThanOrEqual(narrowSpeed.y + narrowSpeed.height);
 });
 
 test('Las cifras de las tablas de rendimiento quedan bajo su cabecera', async ({ page }) => {
