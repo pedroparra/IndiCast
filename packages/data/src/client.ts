@@ -580,6 +580,20 @@ export function createDataClient(options: DataClientOptions = {}): DataClient {
     ignoreUnattributed(pattern) {
       ignored.push(pattern);
     },
+    clear() {
+      // Primero se recogen las claves: borrar mientras se recorre cambia los índices.
+      const saved = Array.from({ length: storage?.length ?? 0 }, (_, i) => storage?.key(i));
+      for (const key of saved) if (key?.startsWith(PREFIX)) storage?.removeItem(key);
+      for (const [key, target] of entries) {
+        if (target.listeners.size === 0) {
+          entries.delete(key);
+          idle.delete(key);
+        } else {
+          // Lo que está en pantalla se queda, caducado: la siguiente consulta sale a la red.
+          update(key, { updatedAt: 0 });
+        }
+      }
+    },
     dispose() {
       events?.removeEventListener('online', refreshExpiredInUse);
       events?.removeEventListener('visibilitychange', refreshExpiredInUse);

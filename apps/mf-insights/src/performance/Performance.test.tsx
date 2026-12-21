@@ -1,5 +1,12 @@
 import type { DataClient, DataWarning, MfeStats, PrefetchStats } from '@indicast/data';
-import { DataContext, ShellContext, type NetworkMode, type NetworkSimulation } from '@indicast/shell-api';
+import {
+  DataContext,
+  PredictionContext,
+  ShellContext,
+  type NetworkMode,
+  type NetworkSimulation,
+  type Prediction,
+} from '@indicast/shell-api';
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Performance } from './Performance';
@@ -18,6 +25,7 @@ interface Session {
 /** Cliente de datos falso: solo lo que lee la página, y cuántas veces lo lee. */
 function fakeData(session: Session) {
   const reads = { count: 0 };
+  const clear = vi.fn();
   const client = {
     stats: () => {
       reads.count++;
@@ -25,8 +33,9 @@ function fakeData(session: Session) {
     },
     warnings: () => session.warnings,
     prefetchStats: () => session.prefetch,
+    clear,
   } as unknown as DataClient;
-  return { client, reads };
+  return { client, reads, clear };
 }
 
 const noVitals = () => Promise.resolve({ watchVitals: () => () => undefined });
@@ -35,17 +44,20 @@ function renderPage(
   session: Partial<Session> = {},
   props: Partial<Parameters<typeof Performance>[0]> = {},
   network?: NetworkSimulation,
+  prediction?: Prediction,
 ) {
   const state: Session = { stats: {}, warnings: [], prefetch: NO_PREFETCH, ...session };
-  const { client, reads } = fakeData(state);
+  const { client, reads, clear } = fakeData(state);
   render(
     <ShellContext value={{ appName: 'IndiCast', ...(network ? { network: () => loaded(network) } : {}) }}>
       <DataContext value={client}>
-        <Performance scripts={() => []} remotes={{}} vitals={noVitals} {...props} />
+        <PredictionContext value={prediction ?? null}>
+          <Performance scripts={() => []} remotes={{}} vitals={noVitals} {...props} />
+        </PredictionContext>
       </DataContext>
     </ShellContext>,
   );
-  return { state, reads };
+  return { state, reads, clear };
 }
 
 /** Una promesa ya resuelta y marcada como tal, como las que `use()` lee sin suspender. */
@@ -347,13 +359,68 @@ describe('página de rendimiento', () => {
     expect(speed.text).toContain('Responde a un toque: este navegador no lo mide.');
   });
 
+  it('el bloque «Probar la app» borra los datos guardados y el historial, lo anuncia y deja el foco', () => {
+    vi.useFakeTimers();
+    const forget = vi.fn();
+    const prediction = { forget } as unknown as Prediction;
+    const { clear } = renderPage({}, {}, fakeNetwork('normal').network, prediction);
+
+    const block = screen.getByRole('heading', { level: 2, name: 'Probar la app' }).closest('section');
+    if (!block) throw new Error('Sin bloque');
+    // Las tres partes, también la red, salen al navegar por encabezados.
+    expect(
+      within(block)
+        .getAllByRole('heading', { level: 3 })
+        .map((h) => h.textContent),
+    ).toEqual(['Red de esta pestaña', 'Datos guardados', 'Historial']);
+    const statuses = within(block).getAllByRole('status');
+    expect(statuses.map((status) => status.textContent)).toEqual(['', '']);
+    const later = () => {
+      act(() => {
+        vi.advanceTimersByTime(100);
+      });
+    };
+
+    const clearData = within(block).getByRole('button', { name: 'Borrar datos guardados' });
+    clearData.focus();
+    fireEvent.click(clearData);
+    expect(clear).toHaveBeenCalledTimes(1);
+    later();
+    expect(statuses[0]?.textContent).toBe('Datos guardados borrados');
+    expect(document.activeElement).toBe(clearData);
+    // Pulsar otra vez vacía el mensaje y lo vuelve a poner: el lector de pantalla lo anuncia de nuevo.
+    fireEvent.click(clearData);
+    expect(clear).toHaveBeenCalledTimes(2);
+    expect(statuses[0]?.textContent).toBe('');
+    later();
+    expect(statuses[0]?.textContent).toBe('Datos guardados borrados');
+
+    const clearHistory = within(block).getByRole('button', { name: 'Borrar historial' });
+    clearHistory.focus();
+    fireEvent.click(clearHistory);
+    expect(forget).toHaveBeenCalledTimes(1);
+    later();
+    expect(statuses[1]?.textContent).toBe('Historial borrado');
+    expect(document.activeElement).toBe(clearHistory);
+    vi.useRealTimers();
+  });
+
+  it('sin predicción ni red simulada, el bloque solo ofrece borrar los datos guardados', () => {
+    renderPage();
+    const block = screen.getByRole('heading', { level: 2, name: 'Probar la app' }).closest('section');
+    if (!block) throw new Error('Sin bloque');
+    within(block).getByRole('button', { name: 'Borrar datos guardados' });
+    expect(within(block).queryByRole('button', { name: 'Borrar historial' })).toBeNull();
+    expect(within(block).queryByRole('group')).toBeNull();
+  });
+
   it('el control de red simulada marca el modo del shell y lo cambia al elegir otra opción', () => {
     const { network, set } = fakeNetwork('slow');
     renderPage({}, {}, network);
 
     // Justo después de las cuatro respuestas.
     const headings = screen.getAllByRole('heading', { level: 2 }).map((heading) => heading.textContent);
-    expect(headings[4]).toBe('Probar con otra red');
+    expect(headings[4]).toBe('Probar la app');
     const group = screen.getByRole('group', {
       name: 'Red de esta pestaña',
       description: /^Para ver cómo se comporta la app con mala red\. Se aplica al momento/,

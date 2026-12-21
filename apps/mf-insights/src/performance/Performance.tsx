@@ -1,10 +1,12 @@
-import type { MfeStats, RequestSource } from '@indicast/data';
+import type { DataClient, MfeStats, RequestSource } from '@indicast/data';
 import {
   DataContext,
+  PredictionContext,
   ShellContext,
   ViewTitle,
   type NetworkMode,
   type NetworkSimulation,
+  type Prediction,
 } from '@indicast/shell-api';
 import { use, useEffect, useId, useReducer, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { budgets } from './budgets';
@@ -151,18 +153,21 @@ const MODES: readonly [NetworkMode, string][] = [
 ];
 
 /**
- * Probar con otra red (add-network-simulation, D4): radios nativos en un `fieldset` con su
+ * La red de esta pestaña (add-network-simulation, D4): radios nativos en un `fieldset` con su
  * `legend`. Las flechas cambian de opción y la elegida se aplica al momento.
  */
 function NetworkChoice({ network }: { network: NetworkSimulation }) {
   const mode = useSyncExternalStore(network.subscribe, network.mode);
   const help = useId();
   return (
-    <Block title="Probar con otra red" wide>
+    <>
       {/* Sin el recuadro por defecto aquí y no en el CSS del shell: solo existe en esta página (D4). */}
       <fieldset aria-describedby={help} style={{ margin: 0, padding: 0, border: 0 }}>
-        <legend className="ic-prose" style={{ padding: 0 }}>
-          Red de esta pestaña
+        {/* Un encabezado dentro de la leyenda: la red también sale al navegar por encabezados. */}
+        <legend style={{ padding: 0 }}>
+          <h3 className="ic-prose" style={{ marginBlockStart: 0 }}>
+            Red de esta pestaña
+          </h3>
         </legend>
         {MODES.map(([value, label]) => (
           <label key={value} className="ic-row">
@@ -185,6 +190,108 @@ function NetworkChoice({ network }: { network: NetworkSimulation }) {
         no se había descargado; «Sin conexión» hace como si no hubiera red. Las portadas y el audio no se
         frenan.
       </p>
+    </>
+  );
+}
+
+/** Separa cada parte de «Probar la app»: más aire que entre párrafos. */
+const PART = { marginBlockStart: 'var(--ic-space-5)' };
+
+/** Lo que tarda en volver el mensaje al pulsar otra vez: con menos, el navegador junta los dos cambios. */
+const AGAIN = 100;
+
+/**
+ * Borrar algo guardado en el dispositivo (group-test-tools, D2): el resultado se dice en un mensaje
+ * de estado debajo del botón, visible y anunciado, con su línea reservada para que nada salte. El foco
+ * se queda en el botón, que no desaparece. Pulsar otra vez vacía el mensaje y lo vuelve a poner, para
+ * que también se anuncie.
+ */
+function Erase({
+  heading,
+  label,
+  done,
+  onErase,
+  children,
+}: {
+  heading: string;
+  label: string;
+  done: string;
+  onErase: () => void;
+  children: ReactNode;
+}) {
+  const [erased, setErased] = useState(false);
+  return (
+    <>
+      <h3 className="ic-prose" style={PART}>
+        {heading}
+      </h3>
+      <p className="ic-prose">{children}</p>
+      <p className="ic-prose">
+        <button
+          type="button"
+          className="ic-button"
+          onClick={() => {
+            onErase();
+            setErased(false);
+            setTimeout(() => {
+              setErased(true);
+            }, AGAIN);
+          }}
+        >
+          {label}
+        </button>
+      </p>
+      <p className="ic-prose" role="status" style={{ minBlockSize: '1.4em' }}>
+        {erased ? done : ''}
+      </p>
+    </>
+  );
+}
+
+/**
+ * Probar la app (group-test-tools, D1): la red de esta pestaña y borrar lo que la app guarda en el
+ * dispositivo. Cada parte sale si el shell la ofrece.
+ */
+function TestTools({
+  network,
+  data,
+  prediction,
+}: {
+  network: NetworkSimulation | undefined;
+  data: DataClient | null;
+  prediction: Prediction | null;
+}) {
+  if (!network && !data && !prediction) return null;
+  return (
+    <Block title="Probar la app" wide>
+      {network && <NetworkChoice network={network} />}
+      {data && (
+        <Erase
+          heading="Datos guardados"
+          label="Borrar datos guardados"
+          done="Datos guardados borrados"
+          onErase={() => {
+            data.clear();
+          }}
+        >
+          El top 100 y los podcasts que abres se guardan en este dispositivo durante 24 horas, para abrirlos
+          al momento y también sin conexión. Al borrarlos, lo siguiente que abras se pide a la red, como la
+          primera vez.
+        </Erase>
+      )}
+      {prediction && (
+        <Erase
+          heading="Historial"
+          label="Borrar historial"
+          done="Historial borrado"
+          onErase={() => {
+            prediction.forget();
+          }}
+        >
+          La app aprende en este dispositivo qué abres después de cada búsqueda, para prepararlo antes y para
+          «Consultados a menudo». Al borrarlo, empieza de cero.
+        </Erase>
+      )}
     </Block>
   );
 }
@@ -243,6 +350,7 @@ export function Performance({
   // La simulación de red llega en un chunk diferido del shell, que se pide a la vez que este remote.
   const shell = use(ShellContext);
   const network = shell?.network ? use(shell.network()) : undefined;
+  const prediction = use(PredictionContext);
   const [measured, setMeasured] = useState<ReadonlyMap<Vital['name'], Vital>>(new Map());
   useEffect(() => {
     let stop: (() => void) | undefined;
@@ -363,7 +471,7 @@ export function Performance({
         </p>
       </Answer>
 
-      {network && <NetworkChoice network={network} />}
+      <TestTools network={network} data={data} prediction={prediction} />
 
       <Block title="Qué hace la app para ir rápida" wide>
         <ul className="ic-prose">

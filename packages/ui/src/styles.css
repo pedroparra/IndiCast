@@ -299,17 +299,6 @@
     letter-spacing: inherit;
   }
 
-  /* Título de sección con una acción («Borrar historial»): separada de la primera fila, para no
-     pulsarla por error al tocar la pantalla, y con el texto de un botón, no el de la fila. */
-  .ic-meta--actions {
-    padding-block: var(--ic-space-2);
-  }
-
-  .ic-meta--actions .ic-button {
-    font-size: 1rem;
-    letter-spacing: normal;
-  }
-
   .ic-alert {
     margin: var(--ic-space-4);
     padding: var(--ic-space-4);

@@ -29,7 +29,7 @@ El mismo código en escritorio y en el móvil: cada vista se adapta al ancho que
   </tr>
   <tr>
     <td><img src="docs/capturas/escritorio-episodio.webp" alt="Detalle de un episodio en escritorio: el enlace «Volver al podcast» arriba, título, fecha y duración, el reproductor de audio y la descripción."></td>
-    <td><img src="docs/capturas/escritorio-rendimiento.webp" alt="Página de rendimiento en escritorio: cuatro respuestas de dos en dos, cada una con una cifra grande (¿Va rápida?, ¿Cuánto pesa?, ¿Cuánto usa internet? y ¿Acierta la predicción?), el bloque «Probar con otra red» con sus tres opciones (Normal, Lenta y Sin conexión), la lista «Qué hace la app para ir rápida» y el desplegable «Detalle técnico», cerrado."></td>
+    <td><img src="docs/capturas/escritorio-rendimiento.webp" alt="Página de rendimiento en escritorio: cuatro respuestas de dos en dos, cada una con una cifra grande (¿Va rápida?, ¿Cuánto pesa?, ¿Cuánto usa internet? y ¿Acierta la predicción?), el bloque «Probar la app» con la red de la pestaña (Normal, Lenta y Sin conexión) y los botones «Borrar datos guardados» y «Borrar historial», la lista «Qué hace la app para ir rápida» y el desplegable «Detalle técnico», cerrado."></td>
   </tr>
 </table>
 
@@ -95,7 +95,7 @@ La probabilidad usa suavizado aditivo: una visita entre 30 resultados da un 27 %
 - Lo del historial espera de 1 a 5 s al azar: si muchos usuarios abren la app a la vez, sus prefetch no llegan juntos al backend.
 - Cambiar la búsqueda, navegar u ocultar la app cancela lo que no ha empezado.
 
-**Lo que se ve.** Con el buscador vacío, el catálogo muestra «Consultados a menudo» (hasta tres podcasts con al menos dos visitas recientes) en el mismo render que la lista, para que esta no salte. Tiene un botón «Borrar historial».
+**Lo que se ve.** Con el buscador vacío, el catálogo muestra «Consultados a menudo» (hasta tres podcasts con al menos dos visitas recientes) en el mismo render que la lista, para que esta no salte. El historial se borra en `/rendimiento`, en «Probar la app».
 
 **Privacidad.** Todo se queda en el dispositivo (`localStorage`), caduca tras unos 30 días sin uso y se poda al arrancar, porque un dispositivo puede ser compartido. No sale nada a ningún servidor.
 
@@ -186,7 +186,7 @@ Arriba, cuatro preguntas, cada una con una cifra grande y una frase que la expli
 - **¿Cuánto usa internet?** Cuántas peticiones se sirvieron sin salir a la red, porque ya estaban guardadas o porque otra parte de la app las estaba pidiendo.
 - **¿Acierta la predicción?** De lo que preparó en segundo plano, cuánto abriste después, y cuánto tiempo te ahorró.
 
-Después, «Probar con otra red»: tres opciones, «Normal», «Lenta (3 segundos más por petición)» y «Sin conexión», que simulan la red de esta pestaña al momento. La simulación frena o corta las peticiones de datos y los remotes que aún no se habían cargado; las portadas y el audio los pide el navegador por su cuenta y no se frenan. Su código va en un chunk aparte (`lazy-network`, 0,5 KB) que solo se descarga al abrir esta página o si la pestaña ya tenía un modo guardado.
+Después, «Probar la app». Primero, la red: tres opciones, «Normal», «Lenta (3 segundos más por petición)» y «Sin conexión», que simulan la red de esta pestaña al momento. La simulación frena o corta las peticiones de datos y los remotes que aún no se habían cargado; las portadas y el audio los pide el navegador por su cuenta y no se frenan. Su código va en un chunk aparte (`lazy-network`, 0,5 KB) que solo se descarga al abrir esta página o si la pestaña ya tenía un modo guardado. Debajo, «Borrar datos guardados» vacía lo que la app guarda 24 h para abrir sin esperar, así que la siguiente visita es como la primera, y «Borrar historial» vacía lo que ha aprendido la predicción.
 
 Sigue «Qué hace la app para ir rápida», en lenguaje llano. Al final, «Las cifras exactas»: un desplegable nativo (`<details>`), cerrado al entrar, con lo que mira un desarrollador:
 
@@ -233,7 +233,7 @@ pnpm preview   # compila el shell y los remotes y sirve los builds en los mismos
 6. **Dos remotes, una petición.** Abre directamente un podcast (por ejemplo <http://localhost:3000/podcast/1535809341>) y pulsa «IndiCast» para ir al catálogo. `__INDICAST_DATA__.records()` muestra el top 100 pedido a la red una sola vez, a nombre de `mf-podcast`, y servido desde la caché al catálogo. Cada remote trae su propia copia de la consulta: lo que los une es la clave.
 7. **La predicción.** Con `pnpm preview`, escribe en el buscador el nombre completo de un podcast (o pégalo) y espera medio segundo. `__INDICAST_DATA__.records().filter((r) => r.prefetch)` muestra su detalle ya pedido, con prioridad baja. Ábrelo: aparece sin «Cargando», y `__INDICAST_DATA__.prefetch().hits` vale 1. Abre un podcast dos veces y vuelve al inicio: aparece en «Consultados a menudo».
 8. **La página de rendimiento.** Recorre el catálogo y un par de podcasts y pulsa «Rendimiento»: arriba verás si va rápida, cuánto pesa, cuánto ha usado internet y si ha acertado la predicción. Abre «Detalle técnico» para ver las peticiones de cada MFE, el JavaScript que ha descargado cada pieza y las Web Vitals de la carga.
-9. **Una red lenta o caída, sin herramientas.** En `/rendimiento`, «Probar con otra red»: elige «Lenta» y abre un podcast que no hayas visto (cada petición espera 3 s, así que se ven los esqueletos y la barra de carga), o «Sin conexión» y vuelve al catálogo (sale de lo guardado) o abre un podcast nuevo (aviso con «Reintentar»). La cabecera dice «(simulada)» en todas las vistas. Dura lo que la pestaña, también al recargar; para volver, «Normal».
+9. **Una red lenta o caída, sin herramientas.** En `/rendimiento`, «Probar la app»: elige «Lenta» y abre un podcast que no hayas visto (cada petición espera 3 s, así que se ven los esqueletos y la barra de carga), o «Sin conexión» y vuelve al catálogo (sale de lo guardado) o abre un podcast nuevo (aviso con «Reintentar»). La cabecera dice «(simulada)» en todas las vistas. Dura lo que la pestaña, también al recargar; para volver, «Normal». Con «Borrar datos guardados» puedes repetir una primera visita.
 10. **Escritorio y móvil con el mismo código.** Abre el catálogo en una ventana ancha y estréchala poco a poco: pasa de tres columnas a dos y a una sin recargar, y con el tabulador el foco recorre los podcasts en el orden en que se leen. En `/rendimiento`, con «Detalle técnico» abierto, a 360 px la tabla de peticiones muestra una sombra en el borde por el que tiene más columnas.
 
 ## Vistas

@@ -144,3 +144,10 @@ La capa de datos SHALL avisar a quien la crea de cada petición duplicada que de
 
 - **WHEN** dos microfrontends piden la misma URL con claves distintas y, después, sale una petición que no pasa por la capa de datos
 - **THEN** quien creó la capa de datos recibe dos avisos: el primero con la URL, las dos claves y los dos microfrontends; el segundo con la URL de la petición sin atribuir
+
+### Requirement: Borrar los datos guardados
+El cliente de datos SHALL poder borrar todo lo que guarda, en memoria y en el almacenamiento del dispositivo, sin tocar las claves que no son suyas. Lo que se consulte después SHALL salir a la red; el registro de peticiones MUST NOT borrarse.
+
+#### Scenario: Borrar los datos guardados obliga a pedirlos de nuevo
+- **WHEN** se borran los datos guardados después de consultar un podcast, y se vuelve a consultar
+- **THEN** el almacenamiento del dispositivo no conserva ninguna entrada del cliente, otras claves siguen ahí y la nueva consulta sale a la red

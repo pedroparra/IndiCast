@@ -46,8 +46,6 @@ export default function Catalog() {
   // El campo manda: filtra al instante y la URL le sigue con retraso.
   const [text, setText] = useState(fromUrl);
   const [seen, setSeen] = useState(fromUrl);
-  /** «Historial borrado», hasta la siguiente búsqueda. */
-  const [cleared, setCleared] = useState(false);
   if (fromUrl !== seen) {
     // La URL ha cambiado por fuera (atrás, adelante o el enlace de inicio): manda ella.
     setSeen(fromUrl);
@@ -75,7 +73,6 @@ export default function Catalog() {
 
   const onSearch = (event: ChangeEvent<HTMLInputElement>) => {
     setText(event.target.value);
-    setCleared(false);
   };
   /** Antes de abrir un podcast, el filtro pendiente va a la URL para recuperarlo al volver. */
   const flush = () => {
@@ -85,15 +82,6 @@ export default function Catalog() {
     setText('');
     saveFilter('');
     input.current?.focus();
-  };
-  /**
-   * El botón desaparece con la sección: el foco va al buscador, y no cae en <body>. Así la
-   * siguiente ráfaga de teclas entra directamente en el campo.
-   */
-  const forget = () => {
-    input.current?.focus();
-    frequent.forget();
-    setCleared(true);
   };
 
   return (
@@ -122,11 +110,9 @@ export default function Catalog() {
 
       {suggested.length > 0 && (
         <section>
-          <div className="ic-meta ic-meta--actions">
+          {/* Borrar el historial está en la página de rendimiento (group-test-tools, D4). */}
+          <div className="ic-meta">
             <h2 id="catalog-frequent">Consultados a menudo</h2>
-            <button type="button" className="ic-button" onClick={forget}>
-              Borrar historial
-            </button>
           </div>
           <ol className="ic-list" aria-labelledby="catalog-frequent" onClickCapture={flush}>
             {suggested.map((podcast) => (
@@ -153,10 +139,7 @@ export default function Catalog() {
         )}
       </div>
       {/* La región existe antes de que llegue el aviso: así el lector de pantalla lo anuncia. */}
-      <div aria-live="polite">
-        {cleared && <p className="ic-visually-hidden">Historial borrado</p>}
-        {stale && error && <StaleNotice result={result} />}
-      </div>
+      <div aria-live="polite">{stale && error && <StaleNotice result={result} />}</div>
 
       {data ? (
         visible.length > 0 ? (

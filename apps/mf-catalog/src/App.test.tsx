@@ -357,20 +357,12 @@ describe('predicción en el catálogo', () => {
     expect(screen.queryAllByRole('heading', { level: 2 })).toHaveLength(0);
   });
 
-  it('borrar el historial quita las sugerencias y lleva el foco al buscador', async () => {
+  it('«Consultados a menudo» no ofrece borrar el historial: eso está en la página de rendimiento', async () => {
     const { prediction } = fakePrediction(['/podcast/1000001']);
     renderCatalog(manyPodcasts(5), prediction);
 
-    const clear = await screen.findByRole('button', { name: 'Borrar historial' });
-    clear.focus();
-    fireEvent.click(clear);
-
-    expect(frequentList()).toBeNull();
-    // El foco queda en el buscador: lo siguiente que se teclee entra directamente.
-    expect(document.activeElement).toBe(screen.getByRole('searchbox', { name: 'Buscar podcast' }));
-    // Y se anuncia en una región que ya existía antes de borrar.
-    expect(screen.getByText('Historial borrado').closest('[aria-live="polite"]')).not.toBeNull();
-    search('Song');
+    await screen.findByRole('heading', { level: 2, name: 'Consultados a menudo' });
+    expect(screen.queryByRole('button', { name: 'Borrar historial' })).toBeNull();
     expect(screen.queryByText('Historial borrado')).toBeNull();
   });
 

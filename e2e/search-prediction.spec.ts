@@ -110,24 +110,6 @@ test('Con el buscador vacío se muestran los podcasts consultados a menudo', asy
   await expect(frequentList(page)).toHaveCount(0);
 });
 
-test('Borrar el historial quita las sugerencias y deja el foco en el buscador', async ({ page }) => {
-  await page.goto('/');
-  await expect(mainList(page)).toBeVisible();
-  await openAndReturn(page, songExploder);
-  await openAndReturn(page, songExploder);
-  await expect(frequentList(page)).toBeVisible();
-
-  await page.getByRole('button', { name: 'Borrar historial' }).click();
-
-  await expect(frequentList(page)).toHaveCount(0);
-  await expect(search(page)).toBeFocused();
-  await expect(page.getByRole('main').getByText('Historial borrado')).toBeAttached();
-  expect(await page.evaluate(() => localStorage.getItem('indicast:predict:v1'))).toBeNull();
-  await page.reload();
-  await expect(mainList(page)).toBeVisible();
-  await expect(frequentList(page)).toHaveCount(0);
-});
-
 test('al volver de un podcast que pasa a ser frecuente, el foco y la fila siguen donde estaban', async ({
   page,
 }) => {

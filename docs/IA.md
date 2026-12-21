@@ -379,3 +379,21 @@ Los dos, porque el cambio toca el CSS del shell, que va justo de budget, y los e
   - Con zoom del 200 % a 360 px (180 px CSS), la cabecera se desborda en horizontal con «Sin conexión»; a 320 px cumple.
   - Con movimiento reducido, la barra de carga se queda fija al 40 % en vez de al 100 %: la regla de `@layer base` pierde frente a la de `@layer components`.
 - **Sin comprobar:** lectores de pantalla reales, WebKit, Firefox y el escalado de texto de Android.
+
+### `a11y-reviewer` sobre `group-test-tools` (2026-12-21)
+
+- **Veredicto:** aprobado con cambios.
+- **Lo que comprobó:** con Playwright sobre el build de producción, a 360 y 1280 px:
+  - el orden de los encabezados y del tabulador, sin trampas de foco;
+  - los mensajes de estado con un `MutationObserver`, también al pulsar dos veces y con una ráfaga de teclas terminada en Intro;
+  - objetivos de 44 px, contraste, colores forzados emulados y el catálogo sin su botón.
+- **Errores de la IA que detectó:**
+  - La leyenda «Red de esta pestaña» estaba en negrita para parecer un h3, pero no era un encabezado: al navegar por encabezados se saltaba la primera parte del bloque.
+  - Pulsar otra vez un botón de borrar no cambiaba el mensaje, y el lector de pantalla no decía nada: parecía que el botón no hacía nada.
+  - El mensaje iba en la misma línea que el botón, y no debajo como decía el diseño (D2). Quedaba a 4 px del contorno de foco, a 360 px se partía en dos líneas y, al aparecer, movía 20 px lo de debajo.
+- **Se aplicó:**
+  - Un h3 dentro de la leyenda.
+  - Al pulsar otra vez, el mensaje se vacía y vuelve 100 ms después; un test lo comprueba con temporizadores falsos.
+  - El mensaje, en su propio párrafo bajo el botón y con su línea reservada.
+- **No se aplicó:** pedir confirmación antes de borrar. Lo que se borra es caché e historial locales, que la app recupera al usarla, y una confirmación añadiría un paso a una herramienta de prueba.
+- **Sin comprobar:** lectores de pantalla reales (si los 100 ms bastan en todos), WebKit, Firefox, zoom y un teclado físico real.

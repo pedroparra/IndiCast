@@ -111,6 +111,43 @@ describe('caché persistente', () => {
   });
 });
 
+describe('borrar los datos guardados', () => {
+  it('Borrar los datos guardados obliga a pedirlos de nuevo', async () => {
+    const storage = memoryStorage();
+    storage.setItem('indicast:predict:v1', 'historial');
+    const { fetch, calls } = fakeFetch(() => json({ names: ['A'] }));
+    const data = client({ fetch, storage });
+    await data.ensure(topPodcasts, 'mf-catalog');
+    await data.ensure(named('a'), 'mf-podcast');
+    expect(calls).toHaveLength(2);
+
+    data.clear();
+
+    const stored = Array.from({ length: storage.length }, (_, i) => storage.key(i));
+    expect(stored).toEqual(['indicast:predict:v1']);
+    expect(data.getState(topPodcasts.key).data).toBeUndefined();
+    await data.ensure(topPodcasts, 'mf-catalog');
+    expect(calls).toHaveLength(3);
+    // El registro de la sesión es diagnóstico: no se borra.
+    expect(data.records().map((r) => r.source)).toEqual(['network', 'network', 'network']);
+  });
+
+  it('lo que está en pantalla se queda, pero caducado: la siguiente consulta sale a la red', async () => {
+    const { fetch, calls } = fakeFetch(() => json({ names: ['A'] }));
+    const data = client({ fetch });
+    await data.ensure(topPodcasts, 'mf-catalog');
+    const listener = vi.fn();
+    data.subscribe(topPodcasts.key, listener);
+
+    data.clear();
+
+    expect(data.getState(topPodcasts.key)).toMatchObject({ data: ['A'], updatedAt: 0 });
+    expect(listener).toHaveBeenCalled();
+    await data.ensure(topPodcasts, 'mf-catalog');
+    expect(calls).toHaveLength(2);
+  });
+});
+
 describe('frescura', () => {
   it('Mientras se refresca un recurso caducado, se muestran los datos guardados', async () => {
     const storage = memoryStorage();

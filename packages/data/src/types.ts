@@ -143,5 +143,10 @@ export interface DataClient {
   warnings(): readonly DataWarning[];
   /** Excluye de la vigilancia URLs que salen por `fetch` sin ser datos (p. ej., el envío de errores). */
   ignoreUnattributed(pattern: RegExp): void;
+  /**
+   * Borra lo que guarda el cliente, en memoria y en el almacenamiento, y nada más: ni el registro de
+   * peticiones ni las claves de otros. Lo que está en pantalla se queda, pero caducado.
+   */
+  clear(): void;
   dispose(): void;
 }
