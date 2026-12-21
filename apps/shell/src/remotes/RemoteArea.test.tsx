@@ -3,6 +3,7 @@ import { act, cleanup, fireEvent, render, screen, within } from '@testing-librar
 import { useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { prepareRemote, RemoteArea, reportRemoteErrors } from './RemoteArea';
+import { RoutedArea } from '../routes';
 
 function Broken(): never {
   throw new Error('Fallo al renderizar');
@@ -151,6 +152,29 @@ describe('área de remote', () => {
     expect(screen.getByRole('button', { name: 'Contador 0' })).toBeDefined();
     expect(screen.queryByText('Cargando Vuelta…')).toBeNull();
     expect(load).toHaveBeenCalledTimes(1);
+  });
+
+  it('mientras llega el remote del catálogo, el área pinta su armazón de carga', () => {
+    render(<RoutedArea load={() => new Promise(() => undefined)} />);
+
+    // El título y el estado del catálogo, no los del área: así nada salta al llegar el remote.
+    expect(screen.getByRole('heading', { level: 1, name: 'Top 100 de podcasts de música' })).toBeDefined();
+    expect(screen.getByRole('status').textContent).toBe('Cargando podcasts…');
+    const skeleton = document.querySelector('.ic-skeleton');
+    expect(skeleton?.getAttribute('aria-hidden')).toBe('true');
+    expect(skeleton?.hasAttribute('inert')).toBe(true);
+    expect(skeleton?.querySelectorAll('.ic-row')).toHaveLength(12);
+    // El hueco del buscador tiene su forma, pero no hay nada que enfocar ni que teclear.
+    expect(document.querySelector('[inert][aria-hidden="true"] ic-search .ic-field')).not.toBeNull();
+    expect(document.querySelectorAll('input, a, button')).toHaveLength(0);
+
+    // Una ruta sin armazón propio, el aviso de siempre.
+    cleanup();
+    window.history.replaceState(null, '', '/rendimiento');
+    render(<RoutedArea load={() => new Promise(() => undefined)} />);
+    expect(screen.getByRole('heading', { level: 1, name: 'Rendimiento' })).toBeDefined();
+    expect(screen.getByRole('status').textContent).toBe('Cargando Rendimiento…');
+    expect(document.querySelector('.ic-skeleton')).toBeNull();
   });
 
   it('mientras llega el remote, el área tiene título y el documento la nombra', () => {

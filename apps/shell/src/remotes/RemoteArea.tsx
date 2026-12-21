@@ -54,6 +54,8 @@ export async function prepareRemote(name: string, load: Load): Promise<RemoteMod
 }
 
 interface RemoteAreaProps {
+  /** Lo que se pinta mientras llega el remote, en vez del aviso de carga (add-remote-loading-skeleton, D1). */
+  loading?: ReactNode;
   /** Nombre técnico del remote: el que figura en el registro de peticiones. */
   name: string;
   /** Nombre del área para quien usa la app («Catálogo»), no el técnico del remote. */
@@ -65,7 +67,7 @@ interface RemoteAreaProps {
  * Área donde se monta un remote. Un fallo de descarga o de render queda aquí dentro:
  * el resto del shell sigue funcionando y el usuario puede reintentar.
  */
-export function RemoteArea({ name, label, load }: RemoteAreaProps) {
+export function RemoteArea({ name, label, loading, load }: RemoteAreaProps) {
   const [area, setArea] = useState(() => ({ attempt: 0, Remote: remoteFor(name, load) }));
   const { attempt, Remote } = area;
   const section = useRef<HTMLElement>(null);
@@ -79,7 +81,7 @@ export function RemoteArea({ name, label, load }: RemoteAreaProps) {
   return (
     <section ref={section} tabIndex={-1} aria-label={label} className="remote-area">
       <RemoteBoundary key={attempt} name={name} label={label} onRetry={retry}>
-        <Suspense fallback={<RemoteLoading label={label} />}>
+        <Suspense fallback={<RemoteLoading label={label} loading={loading} />}>
           <MfeScope name={name}>
             <Remote />
           </MfeScope>
@@ -94,15 +96,17 @@ export function RemoteArea({ name, label, load }: RemoteAreaProps) {
  * nombra y el foco de la navegación tiene dónde ir. Cuando el remote pinta el suyo, `ViewTitle`
  * le pasa el foco.
  */
-function RemoteLoading({ label }: { label: string }) {
+function RemoteLoading({ label, loading }: { label: string; loading: ReactNode }) {
   useLoadingWhileMounted();
   return (
-    <>
-      <ViewTitle>{label}</ViewTitle>
-      <p role="status" className="remote-area__status">
-        Cargando {label}…
-      </p>
-    </>
+    loading ?? (
+      <>
+        <ViewTitle>{label}</ViewTitle>
+        <p role="status" className="remote-area__status">
+          Cargando {label}…
+        </p>
+      </>
+    )
   );
 }
 

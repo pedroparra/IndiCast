@@ -336,3 +336,21 @@ Los dos, porque el cambio toca el CSS del shell, que va justo de budget, y los e
   - Dar `tabIndex` a las regiones con scroll solo cuando desbordan: es el patrón que pide axe y costaría unos 150–200 B.
   - Los encabezados `.ic-meta` en mayúsculas y «En línea» con zoom al 200 % en 160 px CSS: quedan fuera de este cambio y por debajo de los 320 px CSS que exige 1.4.10.
 - **Sin comprobar:** lectores de pantalla reales (cómo pronuncian «0,4 s» o los encabezados en mayúsculas), WebKit y Firefox (incluido el caso sin LCP en un navegador de verdad), el zoom solo de texto real y un dispositivo físico.
+
+### `a11y-reviewer` sobre `add-remote-loading-skeleton` (2026-12-21)
+
+- **Veredicto:** aprobado con cambios.
+- **Lo que comprobó:** con Playwright, reteniendo `remoteEntry.js` del catálogo y el top 100:
+  - el árbol de accesibilidad: solo el título y «Cargando podcasts…»; el hueco del buscador y las filas, fuera;
+  - el foco en el `<h1>` al navegar, el tabulador (nunca entra en el armazón) y que no sale ningún error en la consola;
+  - el tecleo mientras llega el remote, en 64 carreras: nunca queda texto a medias;
+  - que nada cambia de sitio al llegar el remote, a 320, 360 y 1280 px, con zoom al 200 %, con colores forzados claro y oscuro y con movimiento reducido.
+- **Se aplicó:**
+  - Los huesos del armazón del shell no brillan. El brillo del catálogo empieza de cero al llegar su remote, y con los dos, con red lenta, había movimiento hasta 7 s seguidos (WCAG 2.2.2). Ahora solo brilla el del catálogo: 3,6 s como mucho.
+  - El hueco del buscador va atenuado (`opacity: 0.6`): era idéntico al campo de verdad, y con teclado físico se pulsaba «/» y lo tecleado se perdía sin aviso. Atenuado, funciona también con colores forzados.
+  - El E2E comprueba también que el tabulador no entra en el armazón, que «/» no lleva a ningún sitio y que no hay animaciones.
+- **No se aplicó:**
+  - Con datos guardados, la cifra de resultados llega en un nodo de estado nuevo, que no siempre se anuncia. Ya pasaba antes y el arreglo es del catálogo, no del shell.
+  - El título recibe el foco dos veces (el del armazón y el del catálogo), en el mismo sitio. Es el precio de que el foco no se quede en `<body>`.
+  - Con colores forzados, la barra de carga de la cabecera no se ve. Es anterior a este cambio; queda para un cambio que toque esos estilos.
+- **Sin comprobar:** lectores de pantalla reales, WebKit y Firefox (en Firefox, «/» sin campo abre la búsqueda rápida del navegador, como antes del cambio) y un dispositivo físico.
