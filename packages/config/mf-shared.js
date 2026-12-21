@@ -2,7 +2,8 @@
 /**
  * Dependencias compartidas como singleton entre el shell y los microfrontends.
  *
- * - El shell las provee.
+ * - El shell las provee y no las consume (slim-host-sharing): no tiene nada que elegir,
+ *   porque su versión es la que hay. Así no carga el código que compara versiones.
  * - Los remotes las declaran con `import: false`: no empaquetan copia propia. Si el
  *   host no las provee, el remote falla en alto en vez de descargar un segundo React
  *   en silencio.
@@ -27,13 +28,29 @@ const SHARED = {
 const DEV_ONLY = { 'react/jsx-dev-runtime': REACT };
 
 /**
- * Lo que provee el shell.
+ * Lo que comparte el shell: qué provee y con qué condiciones lo piden los remotes.
  *
  * @param {{ dev: boolean }} options
  * @returns {Record<string, SharedConfig>}
  */
 export function hostShared({ dev }) {
   return dev ? { ...SHARED, ...DEV_ONLY } : { ...SHARED };
+}
+
+/**
+ * Lo mismo, como lo recibe el `ProvideSharedPlugin` del shell: cada dependencia, en el share
+ * scope por defecto y disponible desde el arranque (eager), porque el shell ya la carga al inicio.
+ *
+ * @param {{ dev: boolean }} options
+ * @returns {Record<string, { shareKey: string; shareScope: string; eager: boolean }>}
+ */
+export function hostProvides({ dev }) {
+  return Object.fromEntries(
+    Object.keys(hostShared({ dev })).map((name) => [
+      name,
+      { shareKey: name, shareScope: 'default', eager: true },
+    ]),
+  );
 }
 
 /**

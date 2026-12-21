@@ -1,9 +1,10 @@
-import { hostShared } from '@indicast/config/mf-shared';
+import { hostProvides } from '@indicast/config/mf-shared';
 import { qualityPlugins } from '@indicast/config/build-plugins';
 import { defineConfig } from '@rsbuild/core';
 import { pluginReact } from '@rsbuild/plugin-react';
 
-// Host del contenedor de Module Federation 1.0 de Rspack (design.md, D2).
+// Host de Module Federation 1.0 de Rspack (add-foundation, D2) que solo provee lo compartido
+// (slim-host-sharing, D1): los remotes los carga su propio cargador, sin el plugin.
 export default defineConfig({
   plugins: [pluginReact()],
   source: {
@@ -45,7 +46,7 @@ export default defineConfig({
   tools: {
     rspack: (_config, { appendPlugins, isDev, rspack }) => {
       appendPlugins([
-        new rspack.container.ModuleFederationPluginV1({ name: 'shell', shared: hostShared({ dev: isDev }) }),
+        new rspack.sharing.ProvideSharedPlugin({ provides: hostProvides({ dev: isDev }) }),
         ...qualityPlugins(),
       ]);
     },
