@@ -1,0 +1,14 @@
+packages:
+  - apps/*
+  - packages/*
+
+# Un conflicto de peers debe fallar la instalación, no avisar.
+strictPeerDependencies: true
+
+# Los scripts se ejecutan con un shell portable: `VAR=valor comando` funciona también en Windows.
+shellEmulator: true
+
+# Scripts de instalación de dependencias: denegados salvo que se aprueben aquí.
+# lefthook no lo necesita: los hooks se instalan con el script `prepare`.
+allowBuilds:
+  lefthook: false

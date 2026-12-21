@@ -1,0 +1,31 @@
+{
+  "name": "@indicast/mf-podcast",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "rsbuild dev",
+    "build": "rsbuild build",
+    "preview": "rsbuild preview",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@indicast/podcasts": "workspace:*",
+    "@indicast/shell-api": "workspace:*",
+    "dompurify": "^3.5.1",
+    "react": "^19.3.1"
+  },
+  "devDependencies": {
+    "@indicast/config": "workspace:*",
+    "@indicast/data": "workspace:*",
+    "@indicast/ui": "workspace:*",
+    "@rsbuild/core": "^2.3.10",
+    "@rsbuild/plugin-react": "^2.1.1",
+    "@testing-library/react": "^16.3.3",
+    "@types/node": "^24.19.5",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "react-dom": "^19.3.1",
+    "typescript": "~6.0.3"
+  }
+}

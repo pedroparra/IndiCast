@@ -1,0 +1,56 @@
+# Spec Delta
+
+## Purpose
+
+La vista principal: los 100 podcasts de música más populares según Apple, con un filtro inmediato pensado para teclado físico y entrada rápida, y una lista ligera para dispositivos modestos con conexión irregular.
+
+## ADDED Requirements
+
+### Requirement: Top 100 de podcasts de música
+La vista principal SHALL listar los 100 podcasts de música más populares según Apple, cada uno con portada, título y autor, y SHALL enlazar cada podcast a su detalle. Los datos SHALL pedirse a través de la capa de datos con una antigüedad máxima de 24 horas. La vista SHALL decir cuándo se actualizaron sus datos.
+
+#### Scenario: La vista principal lista los podcasts con portada, título y autor
+- **WHEN** se abre la vista principal con conexión
+- **THEN** se muestran los 100 podcasts, cada uno con su portada, su título y su autor, y cada uno enlaza a su detalle
+
+#### Scenario: La vista principal dice cuándo se actualizaron sus datos
+- **WHEN** se muestra la lista
+- **THEN** la vista indica en texto relativo cuándo se pidieron sus datos
+
+### Requirement: Filtro inmediato por título y autor
+La vista principal SHALL tener un buscador que filtra la lista mientras se escribe, por título y por autor, sin distinguir mayúsculas, minúsculas ni tildes. El número de resultados SHALL mostrarse y anunciarse a los lectores de pantalla sin mover el foco. El filtro SHALL guardarse en la URL, de modo que volver desde un detalle lo conserve, y SHALL seguir respondiendo aunque lleguen muchas ráfagas de teclas seguidas.
+
+#### Scenario: Filtrar muestra solo las coincidencias y su número
+- **WHEN** se escribe en el buscador parte del título o del autor de varios podcasts
+- **THEN** solo quedan esos podcasts y se muestra cuántos son
+
+#### Scenario: El filtro no distingue mayúsculas ni tildes
+- **WHEN** se busca «musica» y hay un podcast titulado «Música»
+- **THEN** ese podcast aparece entre los resultados
+
+#### Scenario: El número de resultados se anuncia sin mover el foco
+- **WHEN** cambia el número de resultados al escribir
+- **THEN** una región de estado anuncia el número nuevo y el foco sigue en el buscador
+
+#### Scenario: Volver de un detalle conserva el filtro
+- **WHEN** se filtra la lista, se abre un podcast y se vuelve atrás
+- **THEN** el buscador conserva el texto y la lista sigue filtrada
+
+#### Scenario: Una ráfaga de teclas terminada en Intro filtra la lista
+- **WHEN** llega al buscador un texto en una ráfaga de teclas terminada en Enter
+- **THEN** la lista queda filtrada por ese texto
+
+#### Scenario: Muchas ráfagas de teclas seguidas no bloquean el buscador
+- **WHEN** llegan al buscador veinte ráfagas de teclas seguidas en pocos segundos y después un título
+- **THEN** el buscador muestra ese título, la lista queda filtrada por él y la URL lo recoge
+
+### Requirement: Lista ligera
+La lista SHALL descargar solo las portadas cercanas a la pantalla y SHALL pedir cada portada al tamaño en que se muestra, no a uno mayor.
+
+#### Scenario: Las portadas lejos de la pantalla no se descargan al abrir la vista
+- **WHEN** se abre la vista principal en la pantalla de un móvil
+- **THEN** se descargan menos de la mitad de las portadas hasta que se hace scroll en la lista
+
+#### Scenario: Cada portada se pide al tamaño en que se muestra
+- **WHEN** se descarga una portada de la lista
+- **THEN** la imagen pedida mide como mucho el doble del tamaño en que se muestra

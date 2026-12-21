@@ -1,0 +1,8 @@
+{
+  "extends": "@indicast/config/tsconfig.base.json",
+  "compilerOptions": {
+    "types": ["node", "@rsbuild/core/types", "@indicast/ui/react"],
+    "allowJs": true
+  },
+  "include": ["src", "rsbuild.config.ts"]
+}

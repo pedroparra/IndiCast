@@ -1,0 +1,36 @@
+schema: spec-driven
+
+context: |
+  Language: es
+  All artifacts must be written in es.
+  Keep OpenSpec structural headings and SHALL/MUST keywords in English.
+  IndiCast is the "Podcaster" technical test: micro-frontends, bundle weight and
+  duplicate network requests are the three concerns every decision must address.
+  Bundle weight is a first-class constraint: prefer native platform APIs or tiny
+  libraries over heavy ones.
+  Every decision must account for: load on shared backends from many concurrent
+  users, request deduplication and attribution to the micro-frontend that made
+  each request, data freshness, slow or unreliable networks, physical keyboard
+  input, modest devices with 360 px screens, and independent deploy and rollback
+  of each micro-frontend.
+skillsScope: project
+
+rules:
+  proposal:
+    - State what is out of scope.
+    - For every new runtime dependency, state its gzip cost and the lighter alternative considered.
+    - Explain the impact on the people who use the app (load time, bytes downloaded, number of requests, accessibility), with measured figures when available.
+  specs:
+    - Every scenario MUST be verifiable by an automated test or CI check.
+    - Scenario titles MUST be unique across the repo; tests reuse them verbatim as their name.
+  design:
+    - Record each decision with the alternatives considered and why they lost, including bundle cost when relevant.
+  tasks:
+    - Each task names the scenario(s) it satisfies, or says it is enabling work.
+    - Write the failing test before the implementation.
+
+operations:
+  apply:
+    guidance:
+      - Run lint, typecheck, tests and the size budget before marking a task done.
+      - Log in docs/IA.md any AI mistake caught by a test, check or review.

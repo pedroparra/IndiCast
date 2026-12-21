@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>IndiCast · design system sin framework</title>
+  </head>
+  <body>
+    <header class="ic-header">
+      <a class="ic-header__brand" href="/">INDICAST UI</a>
+      <div class="ic-header__end">
+        <ic-network-status></ic-network-status>
+      </div>
+      <div class="ic-progress" role="progressbar" aria-label="Cargando"></div>
+    </header>
+
+    <main>
+      <h1 class="ic-visually-hidden">Design system de IndiCast</h1>
+      <section class="ic-panel" aria-labelledby="buscar-titulo">
+        <h2 id="buscar-titulo" class="ic-visually-hidden">Buscador</h2>
+        <ic-search>
+          <label for="q">Buscar podcast</label>
+          <div class="ic-field">
+            <input id="q" type="search" placeholder="Título, autor o código" autocomplete="off" />
+            <kbd class="ic-kbd" aria-hidden="true">/</kbd>
+          </div>
+        </ic-search>
+      </section>
+
+      <div class="ic-meta">
+        <h2>Ráfagas de teclas</h2>
+        <span>Teclea rápido un código + Enter</span>
+      </div>
+      <ol id="rafagas" class="ic-list ic-mono" aria-live="polite"></ol>
+
+      <div class="ic-meta">
+        <h2>Lista con portadas</h2>
+        <span>Una falla a propósito</span>
+      </div>
+      <ol class="ic-list">
+        <li>
+          <a class="ic-row" href="#song-exploder">
+            <span class="ic-row__rank">01</span>
+            <ic-cover label="Song Exploder"><img src="/no-existe.jpg" alt="" /></ic-cover>
+            <span class="ic-row__text">
+              <span class="ic-row__title">Song Exploder</span>
+              <span class="ic-row__subtitle">Hrishikesh Hirway</span>
+            </span>
+          </a>
+        </li>
+        <li>
+          <a class="ic-row" href="#disgraceland">
+            <span class="ic-row__rank">02</span>
+            <ic-cover label="DISGRACELAND"><img src="/tampoco-existe.jpg" alt="" /></ic-cover>
+            <span class="ic-row__text">
+              <span class="ic-row__title">DISGRACELAND</span>
+              <span class="ic-row__subtitle">Exactly Right and iHeartPodcasts</span>
+            </span>
+          </a>
+        </li>
+      </ol>
+
+      <div class="ic-meta">
+        <h2>Antigüedad</h2>
+        <span>Actualizado <ic-relative-time data-minutes-ago="3"></ic-relative-time></span>
+      </div>
+
+      <ic-sortable-table>
+        <table class="ic-table">
+          <caption class="ic-visually-hidden">
+            Episodios de ejemplo
+          </caption>
+          <thead>
+            <tr>
+              <th scope="col" style="inline-size: 52%"><button type="button">Título</button></th>
+              <th scope="col" data-type="date"><button type="button">Fecha</button></th>
+              <th scope="col" data-type="number" class="ic-num"><button type="button">Duración</button></th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Billie Eilish – Birds of a Feather</td>
+              <td class="ic-mono" data-value="2026-12-01">01/12/26</td>
+              <td class="ic-num" data-value="1764000">29:24</td>
+            </tr>
+            <tr>
+              <td>Hans Zimmer – Dune</td>
+              <td class="ic-mono" data-value="2026-12-19">19/12/26</td>
+              <td class="ic-num" data-value="1215000">20:15</td>
+            </tr>
+            <tr>
+              <td>Aphex Twin – Xtal</td>
+              <td class="ic-mono" data-value="2026-11-02">02/11/26</td>
+              <td class="ic-num" data-value="3720000">1:02:00</td>
+            </tr>
+          </tbody>
+        </table>
+      </ic-sortable-table>
+
+      <div class="ic-alert" role="note">
+        <p>
+          Esta página no carga React ni ningún otro framework: solo HTML, CSS y los componentes de IndiCast.
+        </p>
+      </div>
+      <p class="ic-panel">
+        <button id="carga" class="ic-button ic-button--primary" type="button" aria-pressed="false">
+          Barra de carga
+        </button>
+      </p>
+    </main>
+  </body>
+</html>

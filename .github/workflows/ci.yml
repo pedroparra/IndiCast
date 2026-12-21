@@ -1,0 +1,119 @@
+# CI de IndiCast (design.md, D9). Los pasos que verifican un escenario de las specs
+# llevan encima una anotación con su título exacto; spec-coverage la cuenta como cobertura.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  OPENSPEC_TELEMETRY: '0'
+  TURBO_TELEMETRY_DISABLED: '1'
+
+jobs:
+  checks:
+    name: Lint, tipos, tests, specs y bundle
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - name: Caché de Turbo
+        uses: actions/cache@v6
+        with:
+          path: .turbo/cache
+          key: turbo-${{ runner.os }}-${{ github.sha }}
+          restore-keys: turbo-${{ runner.os }}-
+      - name: Instalación sin forzar peers
+        run: pnpm install --frozen-lockfile
+
+      - name: Lint
+        run: pnpm lint
+      # @scenario: Un error de tipos bloquea el cambio
+      - name: Comprobación de tipos
+        run: pnpm typecheck
+      - name: Tests unitarios
+        run: pnpm test
+      # @scenario: Una spec mal formada bloquea el cambio
+      - name: Validación de specs
+        run: pnpm spec:validate
+      - name: Trazabilidad escenario ↔ test (specs principales)
+        run: pnpm spec:coverage
+      # @scenario: Una dependencia sin usar bloquea el cambio
+      - name: Código y dependencias sin usar
+        run: pnpm knip
+
+      - name: Build de producción con informe de bundle
+        run: pnpm turbo run build
+        env:
+          BUNDLE_REPORT: '1'
+      # @scenario: El shell cabe en su budget inicial
+      # @scenario: Cada remote cabe en su budget
+      # @scenario: El design system cabe en su budget
+      # @scenario: Los estilos iniciales caben en su budget
+      # @scenario: El saneador diferido cabe en su budget y no cuenta en el del remote
+      # @scenario: El preparador de la predicción cabe en su budget y no cuenta en el inicial del shell
+      # @scenario: El SDK de monitorización cabe en su budget y no cuenta en el inicial del shell
+      # @scenario: La medición de Web Vitals cabe en su budget y no cuenta en el del remote
+      - name: Budgets de tamaño
+        run: node scripts/size-report.ts --json reports/size.json
+      # @scenario: Un remote no empaqueta el design system
+      # @scenario: Ningún remote empaqueta el SDK de monitorización
+      - name: Remotes sin dependencias compartidas ni design system
+        run: pnpm check:shared
+      # @scenario: Cada build de CI publica el informe de bundle
+      - name: Publicar el informe de bundle
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: informe-bundle
+          path: |
+            apps/*/dist/rsdoctor-report.html
+            reports/size.json
+          if-no-files-found: error
+
+  e2e:
+    name: Smoke tests E2E
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - name: Instalación sin forzar peers
+        run: pnpm install --frozen-lockfile
+      - name: Caché de navegadores de Playwright
+        id: playwright-cache
+        uses: actions/cache@v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
+      - name: Instalar Chromium
+        if: steps.playwright-cache.outputs.cache-hit != 'true'
+        run: pnpm exec playwright install --with-deps chromium
+      - name: Dependencias del sistema para Chromium
+        if: steps.playwright-cache.outputs.cache-hit == 'true'
+        run: pnpm exec playwright install-deps chromium
+      - name: Smoke tests contra la previsualización de producción
+        run: pnpm e2e
+      - name: Informe de Playwright
+        if: ${{ failure() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: informe-playwright
+          path: playwright-report

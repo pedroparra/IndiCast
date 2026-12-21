@@ -1,0 +1,18 @@
+/* Estilos propios del shell. Lo común está en el design system (@indicast/ui/styles.css). */
+
+/* Columna de página centrada (add-desktop-layout, D1). */
+main {
+  max-inline-size: var(--ic-page);
+  margin-inline: auto;
+}
+
+/* Cada vista se adapta al ancho de su área, no al del viewport (add-desktop-layout, D2). */
+.remote-area {
+  container-type: inline-size;
+  padding: var(--ic-space-4);
+}
+
+.remote-area__status {
+  margin: 0;
+  color: var(--ic-muted);
+}

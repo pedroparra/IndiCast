@@ -1,0 +1,878 @@
+/*
+ * Design system de IndiCast · dirección C «Utilitario» (design.md, D2 y D3).
+ * Alto contraste, filas densas, cifras tabulares y foco muy visible.
+ * Las piezas sin comportamiento son clases `ic-*`; los componentes con comportamiento
+ * son custom elements en light DOM que se ven y funcionan antes de registrarse.
+ */
+@layer tokens, base, components;
+
+@layer tokens {
+  :root {
+    --ic-ink: #0b0d10;
+    --ic-paper: #ffffff;
+    --ic-canvas: #eceef1;
+    --ic-hover: #f6f7f9;
+    --ic-line: #d5d9df;
+    --ic-line-strong: #9aa1ad;
+    --ic-muted: #4a5260;
+    --ic-subtle: #2b313b;
+    --ic-header-muted: #c9ced6;
+    --ic-accent: #ffd21f;
+    --ic-accent-soft: #fff8d6;
+    --ic-danger: #b3261e;
+    --ic-danger-soft: #fdecea;
+    --ic-online: #3ecf6e;
+
+    --ic-font: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+    --ic-mono: ui-monospace, 'SF Mono', 'Roboto Mono', Menlo, monospace;
+
+    --ic-touch: 44px;
+    --ic-row: 64px;
+    --ic-header-height: 56px;
+    /* Columna de página en pantallas anchas (add-desktop-layout, D1). */
+    --ic-page: 72rem;
+    --ic-radius: 4px;
+    --ic-radius-lg: 6px;
+    --ic-space-1: 4px;
+    --ic-space-2: 8px;
+    --ic-space-3: 12px;
+    --ic-space-4: 16px;
+    --ic-space-5: 24px;
+  }
+}
+
+@layer base {
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+  }
+
+  /* Al mover el foco, el navegador deja sitio a la cabecera fija (WCAG 2.4.11, foco no tapado). */
+  html {
+    scroll-padding-block-start: calc(var(--ic-header-height) + var(--ic-space-2));
+  }
+
+  /* Títulos sin una palabra sola en la última línea; sin soporte, se ignora. */
+  h1,
+  h2 {
+    text-wrap: balance;
+  }
+
+  body {
+    margin: 0;
+    font-family: var(--ic-font);
+    font-size: 1rem;
+    line-height: 1.4;
+    color: var(--ic-ink);
+    background: var(--ic-canvas);
+    font-variant-numeric: tabular-nums;
+  }
+
+  a {
+    color: inherit;
+  }
+
+  button,
+  input,
+  select,
+  textarea {
+    font: inherit;
+    color: inherit;
+  }
+
+  img {
+    max-inline-size: 100%;
+  }
+
+  /* Contorno de tinta + halo amarillo: visible sobre fondos claros y sobre la cabecera oscura. */
+  :focus-visible {
+    outline: 3px solid var(--ic-ink);
+    outline-offset: 2px;
+    box-shadow: 0 0 0 6px var(--ic-accent);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
+
+    .ic-progress::before {
+      inline-size: 100%;
+      animation: none;
+    }
+  }
+}
+
+@layer components {
+  .ic-visually-hidden {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .ic-mono,
+  .ic-meta {
+    font-family: var(--ic-mono);
+  }
+
+  /* Cabecera ----------------------------------------------------------------------- */
+  .ic-header {
+    position: sticky;
+    inset-block-start: 0;
+    z-index: 10;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--ic-space-3);
+    block-size: var(--ic-header-height);
+    /* De borde a borde, con el contenido alineado con la columna de página (add-desktop-layout, D1). */
+    padding-inline: max(var(--ic-space-2), (100% - var(--ic-page)) / 2 + var(--ic-space-2))
+      max(var(--ic-space-4), (100% - var(--ic-page)) / 2 + var(--ic-space-4));
+    color: var(--ic-paper);
+    background: var(--ic-ink);
+  }
+
+  .ic-header :focus-visible {
+    outline-color: var(--ic-accent);
+    box-shadow: none;
+  }
+
+  .ic-header__brand {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: var(--ic-touch);
+    padding-inline: var(--ic-space-2);
+    font-family: var(--ic-mono);
+    font-size: 15px;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    text-decoration: none;
+  }
+
+  .ic-header__end {
+    display: flex;
+    align-items: center;
+    gap: var(--ic-space-3);
+    color: var(--ic-header-muted);
+  }
+
+  .ic-status {
+    font-family: var(--ic-mono);
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+
+  /* Barra de carga indeterminada: 3 px amarillos bajo la cabecera. */
+  .ic-progress {
+    position: absolute;
+    inset-inline: 0;
+    inset-block-end: 0;
+    block-size: 3px;
+    overflow: hidden;
+    opacity: 0;
+    visibility: hidden;
+    transition:
+      opacity 0.2s,
+      visibility 0.2s;
+  }
+
+  .ic-progress[data-active] {
+    opacity: 1;
+    visibility: visible;
+  }
+
+  .ic-progress::before {
+    content: '';
+    display: block;
+    block-size: 100%;
+    inline-size: 40%;
+    background: var(--ic-accent);
+    animation: ic-progress 1.1s ease-in-out infinite;
+  }
+
+  @keyframes ic-progress {
+    from {
+      transform: translateX(-100%);
+    }
+    to {
+      transform: translateX(250%);
+    }
+  }
+
+  ic-network-status {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-family: var(--ic-mono);
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+
+  ic-network-status::before {
+    content: '';
+    inline-size: 8px;
+    block-size: 8px;
+    background: var(--ic-online);
+  }
+
+  .ic-header ic-network-status[offline] {
+    color: var(--ic-paper);
+  }
+
+  ic-network-status[offline]::before {
+    background: var(--ic-accent);
+  }
+
+  /* Navegación entre secciones, bajo la cabecera fija (add-insight-pages, D2). La página actual
+     lleva una barra y negrita, no solo color. */
+  .ic-nav ul {
+    display: flex;
+    margin: 0;
+    /* El texto del primer enlace empieza donde la marca y el contenido (add-desktop-layout, D1). */
+    padding-inline: max(var(--ic-space-1), (100% - var(--ic-page)) / 2 + var(--ic-space-1));
+    flex-wrap: wrap;
+    list-style: none;
+    background: var(--ic-paper);
+    border-block-end: 1px solid var(--ic-line);
+  }
+
+  .ic-nav a {
+    display: flex;
+    align-items: center;
+    min-block-size: var(--ic-touch);
+    padding-inline: var(--ic-space-3);
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--ic-muted);
+    text-decoration: none;
+    border-block-end: 3px solid transparent;
+  }
+
+  /* Foco por dentro: la franja mide lo mismo que los enlaces y no hay sitio para el halo. */
+  .ic-nav a:focus-visible {
+    outline-offset: -3px;
+    box-shadow: none;
+    background: var(--ic-accent-soft);
+  }
+
+  .ic-nav a[aria-current] {
+    font-weight: 800;
+    color: var(--ic-ink);
+    border-block-end-color: var(--ic-ink);
+  }
+
+  /* Superficies ----------------------------------------------------------------------- */
+  .ic-panel {
+    padding: var(--ic-space-4);
+    background: var(--ic-paper);
+    border-block-end: 1px solid var(--ic-line);
+  }
+
+  .ic-meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--ic-space-3);
+    min-block-size: 36px;
+    margin: 0;
+    padding-inline: var(--ic-space-4);
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--ic-muted);
+  }
+
+  /* Una fila .ic-meta puede hacer de título de sección sin cambiar de aspecto. */
+  .ic-meta > :is(h2, h3) {
+    margin: 0;
+    font: inherit;
+    letter-spacing: inherit;
+  }
+
+  /* Título de sección con una acción («Borrar historial»): separada de la primera fila, para no
+     pulsarla por error al tocar la pantalla, y con el texto de un botón, no el de la fila. */
+  .ic-meta--actions {
+    padding-block: var(--ic-space-2);
+  }
+
+  .ic-meta--actions .ic-button {
+    font-size: 1rem;
+    letter-spacing: normal;
+  }
+
+  .ic-alert {
+    margin: var(--ic-space-4);
+    padding: var(--ic-space-4);
+    background: var(--ic-paper);
+    border: 1px solid var(--ic-line);
+    border-inline-start: 4px solid var(--ic-ink);
+  }
+
+  .ic-alert--danger {
+    background: var(--ic-danger-soft);
+    border-inline-start-color: var(--ic-danger);
+  }
+
+  .ic-alert > :first-child {
+    margin-block-start: 0;
+  }
+
+  .ic-alert > :last-child {
+    margin-block-end: 0;
+  }
+
+  /* Botones ----------------------------------------------------------------------- */
+  .ic-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--ic-space-2);
+    min-block-size: var(--ic-touch);
+    min-inline-size: var(--ic-touch);
+    padding-inline: var(--ic-space-4);
+    font-weight: 600;
+    color: var(--ic-ink);
+    text-decoration: none;
+    background: var(--ic-paper);
+    border: 2px solid var(--ic-ink);
+    border-radius: var(--ic-radius-lg);
+    cursor: pointer;
+  }
+
+  .ic-button--primary {
+    background: var(--ic-accent);
+    border-color: var(--ic-accent);
+  }
+
+  /* Título de cada vista: recibe el foco al navegar (add-podcast-views, D3). */
+  /* De 22 px en móvil a 28 px en escritorio; el máximo no pasa de 2,5 veces el mínimo, para que el zoom
+     pueda duplicar el texto (add-desktop-layout, D6). */
+  .ic-view-title {
+    margin: 0 0 var(--ic-space-3);
+    font-size: clamp(1.375rem, 1rem + 1vw, 1.75rem);
+    line-height: 1.15;
+  }
+
+  /* Búsqueda (ic-search mejora un <input> nativo) ----------------------------------------------------- */
+  ic-search {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    max-inline-size: 40rem;
+  }
+
+  ic-search label {
+    font-size: 13px;
+    font-weight: 600;
+  }
+
+  .ic-field {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    block-size: 52px;
+    padding-inline: var(--ic-space-3) 10px;
+    background: var(--ic-paper);
+    border: 2px solid var(--ic-ink);
+    border-radius: var(--ic-radius-lg);
+  }
+
+  .ic-field:focus-within {
+    outline: 3px solid var(--ic-ink);
+    outline-offset: 2px;
+    box-shadow: 0 0 0 6px var(--ic-accent);
+  }
+
+  .ic-field input {
+    flex: 1;
+    min-inline-size: 0;
+    block-size: var(--ic-touch);
+    font-size: 17px;
+    background: transparent;
+    border: 0;
+  }
+
+  .ic-field input:focus-visible {
+    outline: none;
+    box-shadow: none;
+  }
+
+  .ic-kbd {
+    display: inline-grid;
+    place-items: center;
+    min-inline-size: 26px;
+    block-size: 26px;
+    padding-inline: 4px;
+    font-family: var(--ic-mono);
+    font-size: 13px;
+    color: var(--ic-muted);
+    border: 1px solid var(--ic-line-strong);
+    border-radius: var(--ic-radius);
+  }
+
+  /* Listas densas ----------------------------------------------------------------------- */
+  .ic-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    background: var(--ic-paper);
+  }
+
+  /* Las filas lejos de la pantalla no se pintan hasta acercarse; el tamaño reservado evita
+     saltos (guía defer-rendering-heavy-content). Se reserva el contenido sin el borde: con
+     la fila entera, cada fila crecía 1 px hasta pintarse y la página se movía al hacer scroll
+     y al volver atrás. */
+  .ic-list > li {
+    border-block-end: 1px solid var(--ic-line);
+    content-visibility: auto;
+    contain-intrinsic-size: auto calc(var(--ic-row) - 1px);
+  }
+
+  /* En un contenedor ancho, filas en columnas, por filas y en el orden del DOM: el del teclado
+     (add-desktop-layout, D3). Sin «dense», que reordenaría lo que se ve. */
+  @container (inline-size >= 40rem) {
+    .ic-list {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(20rem, 1fr));
+      column-gap: var(--ic-space-4);
+      background: none;
+    }
+
+    .ic-list > li {
+      background: var(--ic-paper);
+    }
+  }
+
+  .ic-row {
+    display: flex;
+    align-items: center;
+    gap: var(--ic-space-3);
+    min-block-size: calc(var(--ic-row) - 1px);
+    padding-inline: var(--ic-space-4) var(--ic-space-3);
+    color: var(--ic-ink);
+    text-decoration: none;
+  }
+
+  .ic-row:hover {
+    background: var(--ic-hover);
+  }
+
+  .ic-row:focus-visible {
+    outline-offset: -3px;
+    box-shadow: none;
+    background: var(--ic-accent-soft);
+  }
+
+  .ic-row__rank {
+    flex: none;
+    inline-size: 2.2em;
+    font-family: var(--ic-mono);
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--ic-muted);
+  }
+
+  .ic-row__text {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 2px;
+    min-inline-size: 0;
+  }
+
+  .ic-row__title,
+  .ic-row__subtitle {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .ic-row__title {
+    font-size: 15px;
+    font-weight: 600;
+    line-height: 1.25;
+  }
+
+  .ic-row__subtitle {
+    font-size: 13px;
+    color: var(--ic-muted);
+  }
+
+  .ic-chevron {
+    flex: none;
+    inline-size: 18px;
+    block-size: 18px;
+    color: var(--ic-muted);
+  }
+
+  /* Detalle de podcast y episodio (add-podcast-views, D8): apilado en móvil, barra lateral en
+     pantallas anchas. */
+  .ic-podcast {
+    display: grid;
+    align-items: start;
+  }
+
+  /* Container query sobre el área, no sobre el viewport: el relleno ya lo pone el área (add-desktop-layout, D2, D4). */
+  @container (inline-size >= 48rem) {
+    .ic-podcast {
+      grid-template-columns: 18rem minmax(0, 1fr);
+      gap: var(--ic-space-5);
+    }
+  }
+
+  .ic-podcast__head {
+    display: flex;
+    align-items: center;
+    gap: var(--ic-space-3);
+    min-block-size: var(--ic-touch);
+    text-decoration: none;
+  }
+
+  .ic-podcast__identity {
+    display: grid;
+    gap: 2px;
+    min-inline-size: 0;
+  }
+
+  .ic-podcast__identity .ic-view-title,
+  .ic-podcast__name {
+    margin: 0;
+    font-size: 20px;
+    font-weight: 700;
+  }
+
+  /* En el episodio, el nombre es un enlace y debe parecerlo. */
+  a.ic-podcast__head .ic-podcast__name {
+    text-decoration: underline;
+    text-underline-offset: 0.15em;
+  }
+
+  /* Líneas de 70 caracteres como máximo: en escritorio, la descripción de un episodio pasaba de 100
+     (add-desktop-layout, D5). */
+  .ic-podcast__summary,
+  .ic-prose {
+    max-inline-size: 70ch;
+    margin: var(--ic-space-3) 0 0;
+    font-size: 14px;
+    color: var(--ic-subtle);
+    overflow-wrap: anywhere;
+  }
+
+  .ic-prose--plain {
+    white-space: pre-line;
+  }
+
+  /* Quien ve la pantalla también sabe que el enlace sale de la app. La flecha no se lee: el
+     lector ya oye «(se abre en otra pestaña)». Sin soporte del texto alternativo, no se pinta. */
+  .ic-prose a[target='_blank']::after {
+    margin-inline-start: 0.15em;
+    content: '↗' / '';
+  }
+
+  .ic-episode__meta {
+    justify-content: flex-start;
+    padding-inline: 0;
+  }
+
+  .ic-meta h2 {
+    margin: 0;
+    font: inherit;
+  }
+
+  .ic-col-date {
+    inline-size: 6.5rem;
+  }
+
+  .ic-col-num {
+    inline-size: 5.5rem;
+  }
+
+  .ic-audio {
+    display: block;
+    inline-size: 100%;
+    margin-block-start: var(--ic-space-4);
+  }
+
+  /* El aviso de audio que no carga, alineado con el reproductor (add-audio-fallback). */
+  .ic-audio__failure {
+    margin-inline: 0;
+  }
+
+  .ic-cover--lg {
+    --ic-cover-size: 72px;
+  }
+
+  /* Portadas (ic-cover) ----------------------------------------------------------------------- */
+  ic-cover {
+    --ic-cover-size: 44px;
+    display: inline-grid;
+    flex: none;
+    inline-size: var(--ic-cover-size);
+    block-size: var(--ic-cover-size);
+    overflow: hidden;
+    background: var(--ic-canvas);
+    border-radius: var(--ic-radius);
+    box-shadow: inset 0 0 0 1px rgb(11 13 16 / 12%);
+  }
+
+  ic-cover > img,
+  ic-cover::after {
+    grid-area: 1 / 1;
+    inline-size: 100%;
+    block-size: 100%;
+  }
+
+  ic-cover > img {
+    object-fit: cover;
+  }
+
+  ic-cover[data-state='failed'] > img {
+    display: none;
+  }
+
+  ic-cover[data-state='failed']::after {
+    content: attr(data-initials);
+    content: attr(data-initials) / '';
+    display: grid;
+    place-items: center;
+    font-size: calc(var(--ic-cover-size) * 0.3);
+    font-weight: 700;
+    color: var(--ic-paper);
+    background: hsl(var(--ic-cover-hue, 210) 45% 30%);
+  }
+
+  /* Tablas (ic-sortable-table mejora una <table> nativa) --------------------------------------------- */
+  .ic-table {
+    inline-size: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+    table-layout: fixed;
+    background: var(--ic-paper);
+  }
+
+  .ic-table th {
+    block-size: var(--ic-touch);
+    padding-inline: var(--ic-space-4) var(--ic-space-2);
+    font-size: 13px;
+    font-weight: 700;
+    text-align: start;
+    background: var(--ic-hover);
+    border-block-end: 2px solid var(--ic-ink);
+  }
+
+  .ic-table th:has(> button) {
+    padding: 0;
+  }
+
+  .ic-table th > button {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    inline-size: 100%;
+    min-block-size: var(--ic-touch);
+    padding-inline: var(--ic-space-2);
+    font-weight: 700;
+    text-align: start;
+    background: transparent;
+    border: 0;
+    cursor: pointer;
+  }
+
+  .ic-table th > button:focus-visible {
+    outline-offset: -3px;
+    box-shadow: none;
+  }
+
+  /* El sentido del orden se dibuja desde aria-sort, que es lo que oyen los lectores de pantalla. */
+  .ic-table th > button::after {
+    content: '↕';
+    content: '↕' / '';
+    inline-size: 0.7em;
+    color: var(--ic-muted);
+  }
+
+  .ic-table th[aria-sort='ascending'] > button::after {
+    content: '▲';
+    content: '▲' / '';
+    color: var(--ic-ink);
+  }
+
+  .ic-table th[aria-sort='descending'] > button::after {
+    content: '▼';
+    content: '▼' / '';
+    color: var(--ic-ink);
+  }
+
+  .ic-table td {
+    block-size: 52px;
+    padding-inline: var(--ic-space-4) var(--ic-space-2);
+    font-size: 14px;
+    color: var(--ic-subtle);
+    border-block-end: 1px solid var(--ic-line);
+  }
+
+  .ic-table td.ic-num,
+  .ic-table td.ic-mono {
+    font-family: var(--ic-mono);
+    font-size: 13px;
+  }
+
+  .ic-table .ic-num {
+    text-align: end;
+  }
+
+  .ic-table th.ic-num > button {
+    justify-content: flex-end;
+  }
+
+  /* El título se parte en varias líneas, con guion donde el idioma lo permite (`lang="es"`):
+     en 360 px, cortado con «…», no se distinguen dos episodios de la misma serie. */
+  .ic-table td > a {
+    display: flex;
+    align-items: center;
+    min-block-size: var(--ic-touch);
+    font-weight: 600;
+    color: var(--ic-ink);
+    hyphens: auto;
+    overflow-wrap: anywhere;
+  }
+
+  .ic-table td > a:focus-visible {
+    outline-offset: -3px;
+    box-shadow: none;
+  }
+
+  /* Página de rendimiento (add-insight-pages, D8). Después de .ic-table, a la que ajusta. -- */
+  .ic-insight {
+    padding-block-end: var(--ic-space-3);
+    background: var(--ic-paper);
+    border-block-end: 1px solid var(--ic-line);
+  }
+
+  .ic-insight .ic-prose {
+    margin-inline: var(--ic-space-4);
+  }
+
+  /* Panel de dos columnas en un contenedor ancho; la página decide qué bloques van a todo el ancho
+     (add-desktop-layout, D5). En móvil, uno debajo de otro como antes. */
+  /* minmax(0, 1fr): con un track «auto», la tabla más ancha ensanchaba la página a 320 px. */
+  .ic-insights {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  @container (inline-size >= 56rem) {
+    .ic-insights {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--ic-space-4);
+    }
+
+    .ic-insights > .ic-panel,
+    .ic-insight--wide {
+      grid-column: 1 / -1;
+    }
+
+    /* Las tablas empiezan y acaban donde el título del bloque. En móvil no: ensancharía las tablas. */
+    .ic-insights .ic-table--data :is(th, td):first-child {
+      padding-inline-start: var(--ic-space-4);
+    }
+
+    .ic-insights .ic-table--data :is(th, td):last-child {
+      padding-inline-end: var(--ic-space-4);
+    }
+  }
+
+  /* Sombra en el borde solo si hay más columnas por ese lado: las tapas (local) se mueven con la
+     tabla y tapan la sombra (scroll) en cada extremo. Guía scrollability-affordance-hints. A toda la
+     altura y con 3:1 en el borde: en Android la barra no se ve en reposo y la sombra es el único aviso. */
+  .ic-scroll {
+    margin-block-start: var(--ic-space-3);
+    overflow-x: auto;
+    background:
+      linear-gradient(to right, var(--ic-paper) 30%, #fff0) left / 2.5rem 100% no-repeat local,
+      linear-gradient(to left, var(--ic-paper) 30%, #fff0) right / 2.5rem 100% no-repeat local,
+      linear-gradient(to right, #0b0d106e, #0000) left / 0.75rem 100% no-repeat,
+      linear-gradient(to left, #0b0d106e, #0000) right / 0.75rem 100% no-repeat,
+      var(--ic-paper);
+  }
+
+  /* Sin fondo propio: la sombra de .ic-scroll se pinta detrás de la tabla. */
+  .ic-table--data {
+    table-layout: auto;
+    background: none;
+  }
+
+  /* A 360 px tienen que caber: los nombres y las cabeceras se parten, las cifras no. */
+  .ic-table--data :is(th, td) {
+    padding-inline: var(--ic-space-2);
+  }
+
+  /* Las cabeceras de las columnas numéricas, a la derecha como sus cifras. */
+  .ic-table--data thead th + th {
+    text-align: end;
+  }
+
+  .ic-table--data td {
+    block-size: var(--ic-touch);
+    text-align: end;
+    white-space: nowrap;
+  }
+
+  .ic-table--data :is(tbody, tfoot) th {
+    font-size: 14px;
+    font-weight: 600;
+    background: none;
+    border-block-end: 1px solid var(--ic-line);
+  }
+
+  .ic-table--data tfoot :is(th, td) {
+    font-weight: 800;
+    color: var(--ic-ink);
+  }
+
+  .ic-figures {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(8rem, 1fr));
+    gap: var(--ic-space-3);
+    margin: var(--ic-space-3) var(--ic-space-4) 0;
+  }
+
+  /* El valor, abajo: con un término de dos líneas al lado, las cifras de una fila siguen alineadas. */
+  .ic-figures > div {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .ic-figures dt {
+    font-size: 12px;
+    color: var(--ic-muted);
+  }
+
+  .ic-figures dd {
+    margin: auto 0 0;
+    font-family: var(--ic-mono);
+    font-size: 18px;
+    font-weight: 700;
+  }
+
+  .ic-rating {
+    display: block;
+    font-family: var(--ic-font);
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--ic-muted);
+  }
+}

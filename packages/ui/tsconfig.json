@@ -1,0 +1,7 @@
+{
+  "extends": "@indicast/config/tsconfig.base.json",
+  "compilerOptions": {
+    "types": ["node", "@rsbuild/core/types"]
+  },
+  "include": ["src", "demo", "rsbuild.config.ts"]
+}

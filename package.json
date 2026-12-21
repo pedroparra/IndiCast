@@ -1,0 +1,43 @@
+{
+  "name": "indicast",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@11.4.0",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "build": "turbo run build",
+    "dev": "turbo run dev",
+    "typecheck": "turbo run typecheck && tsc -p tsconfig.json && tsc -p e2e/tsconfig.json",
+    "spec:validate": "OPENSPEC_TELEMETRY=0 openspec validate --all --strict",
+    "test": "vitest run",
+    "spec:coverage": "node scripts/spec-coverage.ts",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "prepare": "lefthook install",
+    "e2e": "turbo run build && playwright test",
+    "size": "turbo run build && node scripts/size-report.ts --json reports/size.json",
+    "check:shared": "node scripts/check-remote-shared.ts",
+    "knip": "knip",
+    "preview": "turbo run preview"
+  },
+  "devDependencies": {
+    "@fission-ai/openspec": "2.4.1",
+    "@indicast/config": "workspace:*",
+    "@indicast/podcasts": "workspace:*",
+    "@playwright/test": "1.66.1",
+    "@size-limit/file": "^14.3.0",
+    "@types/node": "^24.19.5",
+    "eslint": "^10.17.0",
+    "jsdom": "^31.3.0",
+    "knip": "^6.57.0",
+    "lefthook": "^2.3.3",
+    "prettier": "^3.10.3",
+    "size-limit": "^14.3.0",
+    "turbo": "^2.11.17",
+    "typescript": "~6.0.3",
+    "vitest": "^5.1.2"
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "lib": ["ES2023"],
+    "types": ["node"],
+    "allowJs": true,
+    "checkJs": true
+  },
+  "include": [
+    "eslint",
+    "mf-shared.js",
+    "duplicate-packages.js",
+    "duplicate-packages.test.ts",
+    "build-plugins.js"
+  ]
+}

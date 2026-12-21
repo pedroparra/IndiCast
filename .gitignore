@@ -1,0 +1,12 @@
+node_modules/
+dist/
+coverage/
+.turbo/
+*.tsbuildinfo
+.rsdoctor/
+test-results/
+playwright-report/
+blob-report/
+.DS_Store
+.env*.local
+reports/

@@ -1,0 +1,29 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema.json",
+  "workspaces": {
+    ".": {
+      "entry": [".claude/hooks/*.mjs"]
+    },
+    "apps/shell": {
+      "rsbuild": false,
+      "entry": [
+        "src/index.ts",
+        "rsbuild.config.ts",
+        "public/remotes.config.js",
+        "public/monitoring.config.js"
+      ]
+    },
+    "apps/mf-catalog": {
+      "rsbuild": false,
+      "entry": ["src/index.ts", "src/App.tsx", "rsbuild.config.ts"]
+    },
+    "apps/mf-podcast": {
+      "rsbuild": false,
+      "entry": ["src/index.ts", "src/App.tsx", "rsbuild.config.ts"]
+    },
+    "apps/mf-insights": {
+      "rsbuild": false,
+      "entry": ["src/index.ts", "src/App.tsx", "rsbuild.config.ts"]
+    }
+  }
+}
