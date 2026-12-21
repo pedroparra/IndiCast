@@ -75,7 +75,7 @@
 | --- | --- | --- |
 | React Router 8.5.5 | 31.082 B | Casi diez veces el margen del shell. |
 | wouter 3.13.0 | 2.696 B | Lo más ligero del ecosistema, pero el doble de lo que queda tras reservar sitio para Sentry, y trae casado con expresiones y anidamiento que no se usan. |
-| Navigation API | 0 B | Hace la intercepción sola, pero es Baseline solo desde el 2026-01-13 (web-features 3.51.0) y el objetivo es Baseline ampliamente disponible. Una flota de dispositivos suele tener WebViews antiguas. |
+| Navigation API | 0 B | Hace la intercepción sola, pero es Baseline solo desde el 2026-01-13 (web-features 3.51.0) y el objetivo es Baseline ampliamente disponible. Muchos móviles siguen con WebViews antiguas. |
 | `URLPattern` para el casado | 0 B | No hace falta para tres rutas de segmentos fijos. |
 
 - **Dónde vive**: el *store* y `Link`, `useRoute`, `navigate` y `ViewTitle` en `@indicast/shell-api`, el singleton compartido. Los remotes no empaquetan router y siempre ven la misma ruta que el shell. La tabla de rutas y la vista no encontrada, en `apps/shell`.
@@ -150,7 +150,7 @@
   - **Después, en los dos caminos**: cada `a` conserva su `href` solo si es `http:`, `https:` o `mailto:`, y lleva `target="_blank"` y `rel="noopener noreferrer"`.
 - **Coste**: DOMPurify 3.5.1 ocupa 11,9 KB gzip en el chunk `lazy-purify` del build (en la propuesta se midió 3.5.2: 12.858 B). Va en un chunk diferido del remote con budget propio de 14 KB (delta de `performance-budget`), y solo lo descarga un navegador sin Sanitizer API.
 - **Versión: 3.5.1, no 3.5.2.** La 3.5.2 se publicó el 2026-12-20, dentro de la antigüedad mínima que exige pnpm 11 a una versión nueva, y la instalación dejó una excepción en `pnpm-workspace.yaml`. Se quita la excepción en vez de saltarse la protección contra versiones comprometidas recién publicadas: las correcciones de seguridad de 3.5.2 (`SAFE_FOR_TEMPLATES`, `<selectedcontent>` y el nombre de la política de Trusted Types) no tocan esta configuración. El rango `^3.5.1` deja entrar 3.5.2 cuando cumpla la antigüedad.
-- **En la flota real, DOMPurify será lo habitual.** Las WebViews antiguas por las que D2 descarta la Navigation API tampoco tendrán `setHTML`. En ellas, el primer detalle de episodio descarga el remote y además `lazy-purify` (11,9 KB), una sola vez y en cascada tras los datos. La carga diferida evita que lo pague quien no abre un episodio y que lo paguen los navegadores que sí tienen Sanitizer API.
+- **En muchos móviles reales, DOMPurify será lo habitual.** Las WebViews antiguas por las que D2 descarta la Navigation API tampoco tendrán `setHTML`. En ellas, el primer detalle de episodio descarga el remote y además `lazy-purify` (11,9 KB), una sola vez y en cascada tras los datos. La carga diferida evita que lo pague quien no abre un episodio y que lo paguen los navegadores que sí tienen Sanitizer API.
 - **Alternativa descartada**: un saneador propio que reconstruye nodos desde una lista blanca, de unos 0,4 KB. Ahorraría 12 KB a los navegadores sin Sanitizer API, pero el saneado es seguridad, y la guía es explícita: «load a library like **DOMPurify** only when native support is missing».
 - **Disponibilidad**: la guía da la Sanitizer API en Chrome 146 y Firefox 148; web-features 3.51.0 la da en Chrome 159 y Firefox 158. **Comprobado**: el Chromium de Playwright (161.0.8219.4) tiene `Element.prototype.setHTML`. Los tests unitarios (jsdom, sin `setHTML`) ejercitan el camino de DOMPurify, también sin conexión. El E2E ejercita el nativo y comprueba que entonces `lazy-purify` no se descarga.
 
