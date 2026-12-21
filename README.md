@@ -2,6 +2,8 @@
 
 La prueba técnica «Podcaster»: el top 100 de podcasts de iTunes, el detalle de cada podcast y de cada episodio, y una caché de 24 h. El mismo código sirve en una pantalla de 360 px y en escritorio.
 
+**En producción: <https://indicast-delta.vercel.app>.** El shell y cada remote están publicados por separado en Vercel, cada uno en su URL ([cómo se publica](#publicarlo-en-vercel)).
+
 Qué hace la app:
 
 - **[Catálogo](#vistas)**: el top 100 con un filtro inmediato por título y autor, que no distingue mayúsculas ni tildes y se guarda en la URL.
@@ -228,6 +230,14 @@ pnpm preview   # compila el shell y los remotes y sirve los builds en los mismos
 
 Para abrirla desde un móvil en la misma red, sírvela abierta a la red local con `pnpm preview -- --host 0.0.0.0` y abre la dirección «Network» que muestra el shell (por ejemplo, `http://192.168.1.25:3000`). El shell pide cada remote al mismo equipo desde el que se abrió (`apps/shell/public/remotes.config.js`).
 
+### Publicarlo en Vercel
+
+```sh
+pnpm deploy:vercel   # compila y publica los tres remotes y, después, el shell
+```
+
+Necesita la CLI de Vercel con la sesión iniciada (`vercel login`). Cada pieza va a su propio proyecto y su URL, como en local cada una en su puerto: `indicast-catalog.vercel.app`, `indicast-podcast.vercel.app`, `indicast-insights.vercel.app` y el shell, en <https://indicast-delta.vercel.app>. El script (`scripts/deploy-vercel.ts`) publica primero los remotes y genera para el shell un `remotes.config.js` con sus URLs de producción. Así, publicar de nuevo un remote, o volver a una versión anterior desde Vercel, no obliga a tocar el shell.
+
 ### Diez cosas que probar
 
 1. **Un remote caído no tumba el shell.** Arranca solo el shell (`pnpm --filter @indicast/shell dev`): verás la cabecera y, en el área del remote, el aviso con «Reintentar». Arranca el catálogo en otra terminal (`pnpm --filter @indicast/mf-catalog dev`) y pulsa «Reintentar»: aparece sin recargar la página.
@@ -298,6 +308,7 @@ A los orígenes que el shell declara como propios (por defecto, el suyo), cada p
 | `pnpm dev`                          | Shell y remotes en modo desarrollo.                                                                                                                                                                                                                                                                                             |
 | `pnpm build`                        | Build de producción de todas las apps (Turborepo, con caché).                                                                                                                                                                                                                                                                   |
 | `pnpm preview`                      | Compila y sirve los builds de producción.                                                                                                                                                                                                                                                                                       |
+| `pnpm deploy:vercel`                | Compila y publica en Vercel los remotes y el shell, cada uno en su proyecto ([detalle](#publicarlo-en-vercel)).                                                                                                                                                                                                                 |
 | `pnpm --filter @indicast/ui dev`    | Demo del design system sin framework, en <http://localhost:3009>.                                                                                                                                                                                                                                                               |
 | `pnpm lint`                         | ESLint con reglas _type-aware_ y de arquitectura: sin `fetch` fuera de `packages/data` y sin librerías vetadas.                                                                                                                                                                                                                 |
 | `pnpm format` / `pnpm format:check` | Prettier.                                                                                                                                                                                                                                                                                                                       |

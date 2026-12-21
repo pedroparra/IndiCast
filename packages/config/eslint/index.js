@@ -21,6 +21,8 @@ export function indicast({ tsconfigRootDir }) {
       'test-results/**',
       '.agents/**',
       '.claude/skills/**',
+      // Las carpetas de publicación en Vercel (scripts/deploy-vercel.ts) llevan builds.
+      '.vercel-deploy/**',
     ]),
     js.configs.recommended,
     tseslint.configs.strictTypeChecked,

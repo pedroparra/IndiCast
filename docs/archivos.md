@@ -212,11 +212,13 @@ Tests de Playwright contra los builds de producción, con un perfil de móvil An
 
 ## scripts
 
-Comprobaciones de CI escritas en TypeScript, que Node 24 ejecuta directamente. Cada una tiene su test en Vitest.
+Comprobaciones de CI y la publicación, escritas en TypeScript, que Node 24 ejecuta directamente. Cada script tiene su test en Vitest.
 
 - `size-report.ts` — `pnpm size`: mide en gzip, con size-limit, los archivos de cada budget de `.size-limit.json`; ignora los restos de builds anteriores (con el `manifest.json` de cada `dist`), falla si se supera un límite o si un chunk `lazy-*` no tiene budget propio y, con `--json`, escribe `reports/size.json`.
 - `check-remote-shared.ts` — `pnpm check:shared`: busca en el JavaScript y el CSS de cada `apps/*/dist` con `remoteEntry.js` las marcas de React, `shell-api`, el design system, el cliente de datos y Sentry, y falla si un remote empaqueta alguna. En el shell comprueba que registra lo compartido en el share scope sin el código para consumirlo y que su HTML pide `lib-react` y `lib-shell-api` junto a la entrada.
 - `spec-coverage.ts` — `pnpm spec:coverage`: cada `#### Scenario:` de las specs debe aparecer con su título exacto como nombre de un test o en una anotación `# @scenario:` del workflow de CI; con `--change`, revisa las specs de un cambio activo.
+- `deploy-vercel.ts` — `pnpm deploy:vercel`: publica en Vercel cada remote en su proyecto (`indicast-catalog`, `indicast-podcast` e `indicast-insights`) y después el shell (`indicast`), con un `remotes.config.js` que apunta a las URLs de producción de los remotes. Prepara cada proyecto en `.vercel-deploy/<proyecto>/` con su `vercel.json`: en los remotes, `remoteEntry.js` sin caché y `Timing-Allow-Origin` para que `/rendimiento` mida su JavaScript; en el shell, su página en cada ruta de la app; en todos, lo que lleva hash en caché para siempre.
+- `deploy-vercel.test.ts` — las cabeceras de cada proyecto, la reescritura de rutas del shell, el `remotes.config.js` de producción y la URL estable que devuelve la CLI.
 - `size-report.test.ts` — límites superados y con margen, suma en gzip y exclusiones, restos de builds anteriores, chunks diferidos sin budget, falta de build e informe JSON.
 - `check-remote-shared.test.ts` — detecta en un remote las copias de cada pieza del shell, también en el CSS, y falla si no hay ningún remote compilado; en el shell, detecta el código de consumo, lo que no registra y lo que su HTML no pide.
 - `spec-coverage.test.ts` — escenarios sin test, pasos de CI anotados, cobertura de un cambio, títulos duplicados, coincidencia exacta e ignorar `node_modules` y `dist`.
@@ -244,8 +246,8 @@ Comprobaciones de CI escritas en TypeScript, que Node 24 ejecuta directamente. C
 - `.github/workflows/ci.yml` — CI: un job con lint, tipos, tests, validación y trazabilidad de las specs, knip, build con informe de Rsdoctor, budgets, `check:shared` y publicación del informe de bundle; otro con los E2E. Las anotaciones `# @scenario:` cubren los escenarios que verifica un paso de CI.
 - `.editorconfig` — UTF-8, LF y dos espacios.
 - `.prettierrc.json` — comillas simples, 110 columnas y comas finales.
-- `.prettierignore` — Prettier no toca el lockfile, los builds, los informes de tests, los skills ni `openspec/`.
-- `.gitignore` — dependencias, builds, cachés, informes y resultados de tests.
+- `.prettierignore` — Prettier no toca el lockfile, los builds, los informes de tests, los skills, `openspec/` ni las carpetas de publicación en Vercel.
+- `.gitignore` — dependencias, builds, cachés, informes, resultados de tests y las carpetas de publicación en Vercel.
 - `.nvmrc` — Node 24.
 - `README.md` — presentación del proyecto: capturas, estado, predicción de búsquedas, monitorización de errores, página de rendimiento, cómo probarlo en local, vistas, capa de datos, comandos, hooks de git, OpenSpec y estructura.
 - `AGENTS.md` — instrucciones para agentes de IA y personas: qué es el proyecto, cómo se trabaja con OpenSpec, reglas de oro (budgets, nada de `fetch` fuera de la capa de datos, librerías vetadas, test primero, accesibilidad e idioma), definición de hecho y comandos.

@@ -21,7 +21,8 @@
     "size": "turbo run build && node scripts/size-report.ts --json reports/size.json",
     "check:shared": "node scripts/check-remote-shared.ts",
     "knip": "knip",
-    "preview": "turbo run preview"
+    "preview": "turbo run preview",
+    "deploy:vercel": "turbo run build && node scripts/deploy-vercel.ts"
   },
   "devDependencies": {
     "@fission-ai/openspec": "2.4.1",

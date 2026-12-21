@@ -7,3 +7,4 @@ test-results/
 .agents/
 .claude/skills/
 openspec/
+.vercel-deploy/
