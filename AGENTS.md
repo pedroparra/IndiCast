@@ -6,11 +6,10 @@ Instrucciones para cualquier agente de IA que trabaje en este repo (Claude Code,
 
 IndiCast: la prueba técnica "Podcaster" (top 100 de podcasts de iTunes, detalle de podcast, detalle de episodio, caché de 24 h). Tiene que ir bien en un móvil modesto con pantalla de 360 px y red lenta o inestable, también en escritorio, y con muchos usuarios a la vez sin multiplicar la carga del backend.
 
-Tres preocupaciones guían cada decisión:
+Dos preocupaciones guían cada decisión:
 
 1. **Microfrontends.** Un shell carga remotes en tiempo de ejecución; ningún remote puede romper a los demás.
 2. **Peso del bundle.** Es una restricción de primer nivel, no una optimización posterior.
-3. **Peticiones duplicadas.** No deben ocurrir y, si ocurren, hay que poder ver quién las lanzó.
 
 El enunciado de partida está en [`docs/enunciado.md`](docs/enunciado.md).
 
@@ -32,7 +31,7 @@ Las specs son contratos: cada `#### Scenario:` tiene al menos un test o check de
 - **Prohibidas** las librerías pesadas con alternativa nativa: `moment`, `lodash` (completo), `axios`, `date-fns` (usa `Intl`), `zod` clásico (usa `valibot`).
 - **Ningún MFE inicializa Sentry ni crea su propia caché de datos**: lo hace el shell una sola vez.
 - **Test primero**: el test que falla se escribe antes que la implementación.
-- **Accesibilidad**: HTML semántico, objetivos táctiles de 44 px como mínimo, contraste AA y navegación completa con teclado (también físico, y con ráfagas de teclas terminadas en Intro, como un código pegado o un dispositivo que teclea).
+- **Accesibilidad**: HTML semántico, objetivos táctiles de 44 px como mínimo, contraste AA y navegación completa con teclado (también físico, y con ráfagas de teclas terminadas en Intro, como las de un dispositivo que teclea un código de golpe).
 - **Idioma**: código e identificadores en inglés; documentación, specs y textos de la interfaz en español (es-ES). Algunos términos técnicos se escriben en inglés también en la documentación: bundle, chunk, shell, host, remote, prefetch, budget, scroll, viewport, grid y container queries («el remote `mf-catalog`», «el budget de 80 KB»). Los textos de la interfaz siguen en español.
 - **No inventes**: si un dato, versión o API no está verificado, dilo.
 

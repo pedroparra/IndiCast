@@ -1,16 +1,20 @@
 # IndiCast
 
-La prueba técnica «Podcaster»: el top 100 de podcasts de iTunes, el detalle de cada podcast y de cada episodio, y una caché de 24 h. El mismo código sirve en una pantalla de 360 px y en escritorio, y se ha construido alrededor de tres preocupaciones de ingeniería:
+La prueba técnica «Podcaster»: el top 100 de podcasts de iTunes, el detalle de cada podcast y de cada episodio, y una caché de 24 h. El mismo código sirve en una pantalla de 360 px y en escritorio.
+
+Qué hace la app:
+
+- **[Catálogo](#vistas)**: el top 100 con un filtro inmediato por título y autor, que no distingue mayúsculas ni tildes y se guarda en la URL.
+- **[Detalle de podcast y de episodio](#vistas)**: la tabla de episodios, ordenable por fecha y duración, y cada episodio con su reproductor nativo y su descripción saneada.
+- **[Con mala conexión o sin ella](#capa-de-datos)**: lo descargado se guarda 24 h en el dispositivo, se muestra sin red con un aviso y se refresca al volver la conexión.
+- **[Predicción de búsquedas](#predicción-de-búsquedas)**: la app aprende en el dispositivo qué se consulta y prepara el detalle probable antes de que se abra, sin multiplicar la carga del backend.
+- **[Monitorización de errores](#monitorización-de-errores)**: Sentry solo se descarga cuando hay un error que enviar, y cada evento dice qué microfrontend falló.
+- **[Página de rendimiento](#página-de-rendimiento)**: en la propia app, lo que hace con las peticiones, el JavaScript que ha descargado cada pieza y las Web Vitals, medidos en el dispositivo.
+
+Cómo está construida:
 
 - **[Microfrontends que no se rompen entre sí](#nueve-cosas-que-probar)**: un shell carga los remotes en tiempo de ejecución, y si un remote cae no arrastra a los demás.
 - **[El peso del bundle como restricción](#comandos)**: budgets gzip que CI hace cumplir en cada cambio, no una optimización para después.
-- **[Peticiones duplicadas visibles y atribuidas](#capa-de-datos)**: toda petición pasa por una capa de datos que deduplica, cachea y atribuye cada una a su MFE. Lo que se salta la capa también queda registrado.
-
-Sobre esa base:
-
-- **[Predicción de búsquedas](#predicción-de-búsquedas)**: la app aprende en el dispositivo qué se consulta y prepara el detalle probable antes de que se abra, sin multiplicar la carga del backend.
-- **[Monitorización de errores](#monitorización-de-errores)**: Sentry solo se descarga cuando hay un error que enviar, y cada evento dice qué MFE falló.
-- **[Página de rendimiento](#página-de-rendimiento)**: en la propia app, lo que hace con las peticiones, el JavaScript que ha descargado cada pieza y las Web Vitals, medidos en el dispositivo.
 
 El enunciado de partida está en [`docs/enunciado.md`](docs/enunciado.md); qué hace cada archivo, en [`docs/archivos.md`](docs/archivos.md); cómo se ha usado la IA, en [`docs/IA.md`](docs/IA.md); y las reglas para personas y agentes, en [`AGENTS.md`](AGENTS.md).
 
@@ -218,7 +222,7 @@ pnpm preview   # compila el shell y los remotes y sirve los builds en los mismos
 
 Tres rutas sin `#`, cada una a su remote: `/` (catálogo, `mf-catalog`), `/podcast/{id}` y `/podcast/{id}/episode/{id}` (detalle, `mf-podcast`). Una cuarta, `/rendimiento`, va a `mf-insights` ([detalle](#página-de-rendimiento)). El router es propio, sobre la History API, y vive en `@indicast/shell-api`: suma 0,9 KB (1,3 KB en el shell con la tabla de rutas) frente a los 30,4 KB de React Router o los 2,6 KB de wouter, y los remotes no empaquetan ninguno.
 
-- **Catálogo.** Los 100 podcasts con portada, título y autor, y un filtro inmediato por título y autor que no distingue mayúsculas ni tildes y anuncia el número de resultados sin mover el foco. El filtro vive en la URL: al volver de un detalle sigue ahí. Una ráfaga de teclas terminada en Intro (un código pegado o un dispositivo que teclea) también filtra, y veinte seguidas no lo bloquean: la URL se actualiza al dejar de escribir, porque Chromium ignora la History API tras unas 200 llamadas en 10 s. Pulsa «/» para ir al buscador.
+- **Catálogo.** Los 100 podcasts con portada, título y autor, y un filtro inmediato por título y autor que no distingue mayúsculas ni tildes y anuncia el número de resultados sin mover el foco. El filtro vive en la URL: al volver de un detalle sigue ahí. Una ráfaga de teclas terminada en Intro (un dispositivo que teclea un código de golpe) también filtra, y veinte seguidas no lo bloquean: la URL se actualiza al dejar de escribir, porque Chromium ignora la History API tras unas 200 llamadas en 10 s. Pulsa «/» para ir al buscador.
 - **Detalle de podcast.** Barra lateral con portada, título, autor y descripción, y la tabla de episodios con fecha y duración, ordenable. El orden va en la URL: al volver de un episodio, la tabla sigue ordenada.
 - **Detalle de episodio.** La misma barra lateral, que enlaza al podcast, la descripción y un reproductor nativo que no descarga audio hasta que se pulsa reproducir.
 

@@ -11,7 +11,7 @@ De paso, al medir el shell apareció un fallo de la base: la caché de Turborepo
 - **Nuevo paquete `packages/ui`**: el design system de IndiCast en la dirección visual C («Utilitario»): alto contraste, filas densas, cifras tabulares y foco amarillo muy visible.
   - **Tokens y estilos en CSS** (colores, tipografía del sistema, espaciado, objetivos táctiles) y estilos de las piezas que no necesitan JavaScript: cabecera, barra de carga, listas, tablas, botones y avisos.
   - **Cinco Web Components sin librería**, en *light DOM*, que mejoran HTML nativo en vez de reimplementarlo:
-    - `ic-search`: atajo «/» y detección de ráfagas de teclas terminadas en Intro (un código pegado o un dispositivo que teclea).
+    - `ic-search`: atajo «/» y detección de ráfagas de teclas terminadas en Intro (un dispositivo que teclea un código de golpe).
     - `ic-sortable-table`: ordenación accesible de una tabla.
     - `ic-cover`: portada con iniciales si la imagen no carga.
     - `ic-relative-time`: antigüedad del dato en texto relativo, con un único temporizador compartido.
