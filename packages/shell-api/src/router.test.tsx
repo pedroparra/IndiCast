@@ -285,3 +285,110 @@ describe('foco y título', () => {
     expect(document.activeElement).toBe(screen.getByRole('heading', { level: 1 }));
   });
 });
+
+describe('enlaces para volver', () => {
+  /** Una lista en «/» y un detalle con su enlace para volver a la lista. */
+  function Views() {
+    const { path } = useRoute();
+    if (path === '/') {
+      return (
+        <main>
+          <ViewTitle>Podcasts</ViewTitle>
+          <Link to="/podcast/1">Uno</Link>
+          <Link to="/podcast/2">Dos</Link>
+          <Where />
+        </main>
+      );
+    }
+    return (
+      <main>
+        <Link to="/" back>
+          Volver
+        </Link>
+        <ViewTitle>Detalle</ViewTitle>
+        <Where />
+      </main>
+    );
+  }
+
+  it('Un enlace para volver regresa por el historial si la vista anterior es su destino', async () => {
+    window.history.replaceState(null, '', '/?q=rock');
+    const { rerender } = render(<Views />);
+    const open = screen.getByRole('link', { name: 'Dos' });
+    open.focus();
+    fireEvent.click(open);
+    const before = window.history.length;
+
+    const followedByBrowser = fireEvent.click(screen.getByRole('link', { name: 'Volver' }));
+    // history.back() recorre el historial en una tarea aparte, como el Atrás del navegador.
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 20));
+    });
+    rerender(<Views />);
+
+    expect(followedByBrowser).toBe(false);
+    expect(window.location.pathname + window.location.search).toBe('/?q=rock');
+    expect(window.history.length).toBe(before);
+    expect(document.activeElement).toBe(screen.getByRole('link', { name: 'Dos' }));
+  });
+
+  it('Un enlace para volver sin historial previo lleva a su destino sin salir de la app', async () => {
+    window.history.replaceState(null, '', '/podcast/2');
+    const back = vi.spyOn(window.history, 'back');
+    // Una entrada nueva: la de entrada queda detrás. (`history.length` no sirve: tras volver,
+    // `pushState` descarta las entradas de delante.)
+    const push = vi.spyOn(window.history, 'pushState');
+    render(<Views />);
+    const link = screen.getByRole('link', { name: 'Volver' });
+
+    expect(link.getAttribute('href')).toBe('/');
+    const followedByBrowser = fireEvent.click(link);
+
+    expect(followedByBrowser).toBe(false);
+    expect(back).not.toHaveBeenCalled();
+    expect(push).toHaveBeenCalledOnce();
+    expect(screen.getByTestId('where').textContent).toBe('/');
+
+    back.mockRestore();
+    await goBack();
+    expect(window.location.pathname).toBe('/podcast/2');
+  });
+
+  it('un enlace para volver navega a su destino si se llegó desde otra vista', () => {
+    window.history.replaceState(null, '', '/rendimiento');
+    render(
+      <>
+        <Link to="/podcast/2">Abrir</Link>
+        <Views />
+      </>,
+    );
+    fireEvent.click(screen.getByRole('link', { name: 'Abrir' }));
+    const back = vi.spyOn(window.history, 'back');
+    const push = vi.spyOn(window.history, 'pushState');
+
+    fireEvent.click(screen.getByRole('link', { name: 'Volver' }));
+
+    expect(back).not.toHaveBeenCalled();
+    expect(push).toHaveBeenCalledOnce();
+    expect(window.location.pathname).toBe('/');
+  });
+
+  it('la procedencia sobrevive a los cambios de la URL con replace', async () => {
+    window.history.replaceState(null, '', '/?q=rock');
+    const { rerender } = render(<Views />);
+    fireEvent.click(screen.getByRole('link', { name: 'Dos' }));
+    act(() => {
+      navigate('/podcast/2?sort=duration', { replace: true });
+    });
+    const before = window.history.length;
+
+    fireEvent.click(screen.getByRole('link', { name: 'Volver' }));
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 20));
+    });
+    rerender(<Views />);
+
+    expect(window.location.pathname + window.location.search).toBe('/?q=rock');
+    expect(window.history.length).toBe(before);
+  });
+});

@@ -91,6 +91,12 @@ test('Los controles miden al menos 44 px', async ({ page }) => {
   await page.goto(SHELL);
   await expect(page.getByRole('link', { name: /Song Exploder/ })).toBeVisible();
   expect(await smallTargets()).toEqual([]);
+
+  // El detalle, con su enlace para volver y la tabla de episodios.
+  await page.getByRole('link', { name: /Song Exploder/ }).click();
+  await expect(page.getByRole('link', { name: 'Volver al catálogo' })).toBeVisible();
+  await expect(page.getByRole('table')).toBeVisible();
+  expect(await smallTargets()).toEqual([]);
 });
 
 test('El foco del teclado siempre es visible', async ({ page }) => {

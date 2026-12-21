@@ -45,13 +45,34 @@ export default function PodcastApp() {
   const top = useQuery(topPodcasts);
   const summary = top.data?.find((p) => p.id === podcastId)?.summary;
 
+  // Antes de la vista, lo primero que se ve en móvil (add-back-links, D4). Sale de la ruta, no de los
+  // datos: también está mientras cargan o si no llegan, y la vista no salta cuando llegan.
+  const back =
+    episodeId === undefined ? (
+      <Link to="/" back className="ic-back">
+        Volver al catálogo
+      </Link>
+    ) : (
+      <Link to={podcastPath(podcastId)} back className="ic-back">
+        Volver al podcast
+      </Link>
+    );
+
   const { data } = detail;
-  if (!data) return <Pending result={detail} />;
+  if (!data) {
+    return (
+      <>
+        {back}
+        <Pending result={detail} />
+      </>
+    );
+  }
 
   const { podcast, episodes } = data;
   if (!podcast) {
+    // Sin el enlace de arriba: no hay podcast al que volver, y el del mensaje ya lleva al catálogo.
     return (
-      <NotFound title="Podcast no encontrado" back={<BackLink to="/">Volver al inicio</BackLink>}>
+      <NotFound title="Podcast no encontrado" back={<BackLink to="/">Volver al catálogo</BackLink>}>
         No hay ningún podcast con el identificador {podcastId}.
       </NotFound>
     );
@@ -60,21 +81,24 @@ export default function PodcastApp() {
   const episode = episodeId === undefined ? undefined : episodes.find((e) => e.id === episodeId);
 
   return (
-    <div className="ic-podcast">
-      <Sidebar podcast={podcast} summary={summary} linked={episodeId !== undefined} />
-      {episodeId === undefined ? (
-        <Episodes podcast={podcast} episodes={episodes} result={detail} />
-      ) : episode ? (
-        <EpisodeView episode={episode} result={detail} />
-      ) : (
-        <NotFound
-          title="Episodio no encontrado"
-          back={<BackLink to={podcastPath(podcast.id)}>Volver al podcast</BackLink>}
-        >
-          Este podcast no tiene ningún episodio reciente con el identificador {episodeId}.
-        </NotFound>
-      )}
-    </div>
+    <>
+      {back}
+      <div className="ic-podcast">
+        <Sidebar podcast={podcast} summary={summary} linked={episodeId !== undefined} />
+        {episodeId === undefined ? (
+          <Episodes podcast={podcast} episodes={episodes} result={detail} />
+        ) : episode ? (
+          <EpisodeView episode={episode} result={detail} />
+        ) : (
+          <NotFound
+            title="Episodio no encontrado"
+            back={<BackLink to={podcastPath(podcast.id)}>Volver al podcast</BackLink>}
+          >
+            Este podcast no tiene ningún episodio reciente con el identificador {episodeId}.
+          </NotFound>
+        )}
+      </div>
+    </>
   );
 }
 
@@ -94,10 +118,8 @@ function Sidebar({
       </ic-cover>
       <span className="ic-podcast__identity">
         {linked ? (
-          <span className="ic-podcast__name">
-            {/* El espacio, fuera del texto oculto: dentro, el cálculo del nombre lo recorta. */}
-            <span className="ic-visually-hidden">Volver a</span> {podcast.name}
-          </span>
+          // Sin «Volver a»: ya lo dice «Volver al podcast», justo antes (add-back-links, D4).
+          <span className="ic-podcast__name">{podcast.name}</span>
         ) : (
           <ViewTitle>{podcast.name}</ViewTitle>
         )}
@@ -109,7 +131,8 @@ function Sidebar({
     <section className="ic-panel ic-podcast__sidebar" aria-label="Podcast">
       {/* En el episodio, portada, título y autor llevan al podcast en un solo enlace. */}
       {linked ? (
-        <Link className="ic-podcast__head" to={podcastPath(podcast.id)}>
+        // También vuelve por el historial: es el primero que encuentra el teclado desde el título.
+        <Link className="ic-podcast__head" to={podcastPath(podcast.id)} back>
           {identity}
         </Link>
       ) : (
@@ -406,9 +429,10 @@ function Failure({ result }: { result: QueryResult<unknown> }) {
   );
 }
 
+/** Con `back`: si se llegó desde su destino, vuelve a él tal como se dejó (add-back-links, D4). */
 function BackLink({ to, children }: { to: string; children: string }) {
   return (
-    <Link to={to} className="ic-button">
+    <Link to={to} back className="ic-button">
       {children}
     </Link>
   );

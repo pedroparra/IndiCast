@@ -25,10 +25,10 @@ El mismo código en escritorio y en el móvil: cada vista se adapta al ancho que
 <table>
   <tr>
     <td width="50%"><img src="docs/capturas/escritorio-catalogo.webp" alt="Catálogo en escritorio: el buscador y los podcasts en tres columnas, numerados del 01 en adelante, con portada, título y autor."></td>
-    <td width="50%"><img src="docs/capturas/escritorio-podcast.webp" alt="Detalle de un podcast en escritorio: barra lateral con portada y descripción, y la tabla de episodios con fecha y duración."></td>
+    <td width="50%"><img src="docs/capturas/escritorio-podcast.webp" alt="Detalle de un podcast en escritorio: el enlace «Volver al catálogo» arriba, barra lateral con portada y descripción, y la tabla de episodios con fecha y duración."></td>
   </tr>
   <tr>
-    <td><img src="docs/capturas/escritorio-episodio.webp" alt="Detalle de un episodio en escritorio: título, fecha y duración, el reproductor de audio y la descripción."></td>
+    <td><img src="docs/capturas/escritorio-episodio.webp" alt="Detalle de un episodio en escritorio: el enlace «Volver al podcast» arriba, título, fecha y duración, el reproductor de audio y la descripción."></td>
     <td><img src="docs/capturas/escritorio-rendimiento.webp" alt="Página de rendimiento en escritorio: peticiones por MFE, predicción de búsquedas, peticiones duplicadas, JavaScript descargado, «Presupuestos de CI» y Web Vitals, en dos columnas."></td>
   </tr>
 </table>
@@ -36,8 +36,8 @@ El mismo código en escritorio y en el móvil: cada vista se adapta al ancho que
 <table>
   <tr>
     <td width="25%"><img src="docs/capturas/movil-catalogo.webp" alt="Catálogo en el móvil, en una sola columna."></td>
-    <td width="25%"><img src="docs/capturas/movil-podcast.webp" alt="Detalle de un podcast en el móvil: la cabecera del podcast y la tabla de episodios debajo."></td>
-    <td width="25%"><img src="docs/capturas/movil-episodio.webp" alt="Detalle de un episodio en el móvil, con el reproductor arriba."></td>
+    <td width="25%"><img src="docs/capturas/movil-podcast.webp" alt="Detalle de un podcast en el móvil: el enlace «Volver al catálogo», la cabecera del podcast y la tabla de episodios debajo."></td>
+    <td width="25%"><img src="docs/capturas/movil-episodio.webp" alt="Detalle de un episodio en el móvil: el enlace «Volver al podcast», la cabecera del podcast, el título y el reproductor."></td>
     <td width="25%"><img src="docs/capturas/movil-rendimiento.webp" alt="Página de rendimiento en el móvil, con los bloques uno debajo de otro."></td>
   </tr>
 </table>
@@ -225,6 +225,7 @@ Tres rutas sin `#`, cada una a su remote: `/` (catálogo, `mf-catalog`), `/podca
 - **Catálogo.** Los 100 podcasts con portada, título y autor, y un filtro inmediato por título y autor que no distingue mayúsculas ni tildes y anuncia el número de resultados sin mover el foco. El filtro vive en la URL: al volver de un detalle sigue ahí. Una ráfaga de teclas terminada en Intro (un dispositivo que teclea un código de golpe) también filtra, y veinte seguidas no lo bloquean: la URL se actualiza al dejar de escribir, porque Chromium ignora la History API tras unas 200 llamadas en 10 s. Pulsa «/» para ir al buscador.
 - **Detalle de podcast.** Barra lateral con portada, título, autor y descripción, y la tabla de episodios con fecha y duración, ordenable. El orden va en la URL: al volver de un episodio, la tabla sigue ordenada.
 - **Detalle de episodio.** La misma barra lateral, que enlaza al podcast, la descripción y un reproductor nativo que no descarga audio hasta que se pulsa reproducir.
+- **Volver.** Cada detalle empieza con un enlace para volver: «Volver al catálogo» en el podcast y «Volver al podcast» en el episodio. Si se llegó desde allí, vuelve por el historial y la vista aparece como se dejó: el filtro, el orden, el scroll y el foco en lo que se abrió. Si se entró por la URL, lleva al destino sin salir de la app, y el Atrás del navegador devuelve a donde se entró. Está también mientras carga el detalle o si no se puede cargar. Sigue siendo un enlace: con Ctrl o ⌘ se abre en otra pestaña. Cuesta 47 B en el shell.
 
 En escritorio, el contenido ocupa una columna centrada de 72rem como máximo, y la cabecera y la navegación se alinean con ella. Cada vista se adapta al ancho de su área con container queries, no al del viewport: si mañana una vista aparece en un panel lateral, se adapta a ese panel.
 

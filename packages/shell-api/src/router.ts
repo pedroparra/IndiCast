@@ -32,10 +32,15 @@ export interface Snapshot {
 /** Recibe cada navegación de la persona: el destino y de dónde venía. */
 export type NavigationListener = (to: Snapshot, from: Snapshot) => void;
 
-/** Lo que se guarda en la entrada del historial al salir de ella, para restaurarlo al volver. */
+/**
+ * Lo que guarda cada entrada del historial: de qué ruta se llegó a ella y, al salir, lo que hay
+ * que restaurar al volver.
+ */
 interface Saved {
+  /** Ruta, sin parámetros, de la entrada anterior: la que encuentra un enlace para volver (add-back-links, D2). */
+  readonly from?: string | undefined;
   /** Scroll vertical. */
-  readonly y: number;
+  readonly y?: number;
   /** `href` del enlace por el que se salió. */
   readonly href?: string | undefined;
   /** Su posición en pantalla: al volver, la página se recoloca respecto a él y no a una `y` fija. */
@@ -102,9 +107,11 @@ export function navigate(to: string, { replace = false }: { replace?: boolean } 
   if (replace) {
     history.replaceState(history.state, '', url.href);
   } else {
-    // Al salir, la entrada actual guarda dónde estaba la persona y por qué enlace se fue.
-    history.replaceState({ y: window.scrollY, ...leaving } satisfies Saved, '');
-    history.pushState(null, '', url.href);
+    // Al salir, la entrada actual guarda dónde estaba la persona y por qué enlace se fue, sin
+    // perder de dónde se llegó a ella. La nueva recuerda de qué ruta viene.
+    const { from: back } = (history.state as Saved | null) ?? {};
+    history.replaceState({ from: back, y: window.scrollY, ...leaving } satisfies Saved, '');
+    history.pushState({ from: from.path } satisfies Saved, '', url.href);
   }
   leaving = undefined;
   changed(replace ? 'replace' : 'push');
@@ -142,13 +149,18 @@ export function useRoute(): Route {
 export type LinkProps = Omit<AnchorHTMLAttributes<HTMLAnchorElement>, 'href'> & {
   to: string;
   replace?: boolean;
+  /**
+   * Enlace para volver (add-back-links, D1): si la entrada anterior es la ruta de `to`, vuelve
+   * a ella por el historial, tal como se dejó; si no, navega a `to` sin salir de la app.
+   */
+  back?: boolean;
 };
 
 /**
  * Un `<a href>` de verdad: se puede abrir en otra pestaña, copiar o leer con lector de
  * pantalla. Solo intercepta el clic principal sin modificadores hacia el mismo origen.
  */
-export function Link({ to, replace, onClick, onPointerDown, onFocus, ...rest }: LinkProps) {
+export function Link({ to, replace, back, onClick, onPointerDown, onFocus, ...rest }: LinkProps) {
   const prediction = use(PredictionContext);
   return createElement('a', {
     ...rest,
@@ -179,6 +191,10 @@ export function Link({ to, replace, onClick, onPointerDown, onFocus, ...rest }: 
       const url = new URL(to, location.href);
       if (url.origin !== location.origin) return;
       event.preventDefault();
+      if (back && (history.state as Saved | null)?.from === url.pathname) {
+        history.back();
+        return;
+      }
       leaving = { href: to, top: event.currentTarget.getBoundingClientRect().top };
       navigate(url.pathname + url.search + url.hash, { replace: Boolean(replace) });
     },

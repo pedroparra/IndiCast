@@ -357,6 +357,25 @@
     border-color: var(--ic-accent);
   }
 
+  /* Enlace para volver (add-back-links, D4): discreto, encima de la vista, solo tan ancho como su
+     texto. La flecha no se lee; sin soporte del texto alternativo, se pinta igual. */
+  .ic-back {
+    display: flex;
+    align-items: center;
+    gap: var(--ic-space-2);
+    inline-size: fit-content;
+    min-block-size: var(--ic-touch);
+    margin-block-end: var(--ic-space-2);
+    font-weight: 600;
+    color: var(--ic-ink);
+    text-underline-offset: 0.15em;
+  }
+
+  .ic-back::before {
+    content: '←';
+    content: '←' / '';
+  }
+
   /* Título de cada vista: recibe el foco al navegar (add-podcast-views, D3). */
   /* De 22 px en móvil a 28 px en escritorio; el máximo no pasa de 2,5 veces el mínimo, para que el zoom
      pueda duplicar el texto (add-desktop-layout, D6). */

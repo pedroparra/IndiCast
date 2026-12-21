@@ -142,6 +142,29 @@ test.describe('catálogo', () => {
     await expect(page.getByRole('list', { name: 'Podcasts' }).getByRole('link')).toHaveCount(1);
   });
 
+  test('Desde un podcast se vuelve al catálogo con su filtro', async ({ page }) => {
+    await page.goto('/');
+    await search(page).fill('exploder');
+    await expect(page.getByRole('main').getByRole('status')).toHaveText('1 resultado');
+    const opened = page.getByRole('list', { name: 'Podcasts' }).getByRole('link');
+    await opened.focus();
+    await page.keyboard.press('Enter');
+    await expect(podcastTitle(page)).toBeFocused();
+    const entries = await page.evaluate(() => window.history.length);
+
+    // El enlace va justo antes del título: se llega a él con Mayús+Tab.
+    await page.keyboard.press('Shift+Tab');
+    await expect(page.getByRole('link', { name: 'Volver al catálogo' })).toBeFocused();
+    await page.keyboard.press('Enter');
+
+    await expect(search(page)).toHaveValue('exploder');
+    await expect(page).toHaveURL(/\?q=exploder$/);
+    await expect(opened).toHaveCount(1);
+    await expect(opened).toBeFocused();
+    // Se ha vuelto por el historial: no hay una entrada nueva.
+    expect(await page.evaluate(() => window.history.length)).toBe(entries);
+  });
+
   test('Una ráfaga de teclas terminada en Intro filtra la lista', async ({ page }) => {
     await page.goto('/');
     await expect(page.getByRole('list', { name: 'Podcasts' }).getByRole('link')).toHaveCount(100);
@@ -281,6 +304,65 @@ test.describe('detalle', () => {
     await expect(back).toHaveText(name ?? '');
     await expect(back).toBeFocused();
     await expect(back).toBeInViewport();
+  });
+
+  test('Desde un episodio se vuelve al podcast con la tabla como estaba', async ({ page }) => {
+    await page.goto(podcastUrl);
+    await page.waitForFunction(() => customElements.get('ic-sortable-table') !== undefined);
+    const duration = page.getByRole('columnheader', { name: 'Duración' });
+    await duration.getByRole('button').click();
+    await expect(duration).toHaveAttribute('aria-sort', 'ascending');
+
+    const first = page.getByRole('table').getByRole('link').first();
+    const name = (await first.textContent()) ?? '';
+    await first.focus();
+    await page.keyboard.press('Enter');
+    await expect(page.getByRole('heading', { level: 1, name })).toBeFocused();
+
+    const back = page.getByRole('link', { name: 'Volver al podcast' });
+    await back.focus();
+    await page.keyboard.press('Enter');
+
+    await expect(page).toHaveURL(new RegExp(`${podcastUrl}\\?sort=duration-asc$`));
+    await expect(duration).toHaveAttribute('aria-sort', 'ascending');
+    const opened = page.getByRole('table').getByRole('link').first();
+    await expect(opened).toHaveText(name);
+    await expect(opened).toBeFocused();
+    await expect(page.getByText(/^Cargando/)).toHaveCount(0);
+  });
+
+  test('el enlace de la barra lateral del episodio también vuelve al podcast como estaba', async ({
+    page,
+  }) => {
+    await page.goto(`${podcastUrl}?sort=duration-desc`);
+    const opened = page.getByRole('table').getByRole('link').first();
+    const name = (await opened.textContent()) ?? '';
+    await opened.focus();
+    await page.keyboard.press('Enter');
+    await expect(page.getByRole('heading', { level: 1, name })).toBeFocused();
+
+    // Desde el título, Mayús+Tab llega primero a la barra lateral.
+    await page.keyboard.press('Shift+Tab');
+    await expect(page.getByRole('region', { name: 'Podcast' }).getByRole('link')).toBeFocused();
+    await page.keyboard.press('Enter');
+
+    await expect(page).toHaveURL(new RegExp(`${podcastUrl}\\?sort=duration-desc$`));
+    await expect(opened).toBeFocused();
+  });
+
+  test('si se entra por la URL del episodio, «Volver al podcast» lleva al podcast y Atrás al episodio', async ({
+    page,
+  }) => {
+    await page.goto(`${podcastUrl}/episode/${withMarkup.id}`);
+    await markPage(page);
+
+    await page.getByRole('link', { name: 'Volver al podcast' }).click();
+
+    await expect(podcastTitle(page)).toBeFocused();
+    await expect(page).toHaveURL(new RegExp(`${podcastUrl}$`));
+    await page.goBack();
+    await expect(page.getByRole('heading', { level: 1, name: withMarkup.title })).toBeVisible();
+    expect(await notReloaded(page)).toBe(true);
   });
 
   test('Los títulos de los episodios se leen completos en una pantalla estrecha', async ({ page }) => {

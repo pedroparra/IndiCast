@@ -158,10 +158,55 @@ describe('detalle de podcast', () => {
     renderPodcast({ podcastId: '999' });
 
     expect(await screen.findByRole('heading', { level: 1, name: 'Podcast no encontrado' })).toBeDefined();
-    const back = screen.getByRole('link', { name: 'Volver al inicio' });
+    // Sin podcast no hay enlace de arriba: solo el del mensaje, que vuelve al catálogo.
+    const back = screen.getByRole('link', { name: 'Volver al catálogo' });
     expect(back.getAttribute('href')).toBe('/');
     // Un objetivo táctil de 44 px, como «Ir al inicio» del shell.
     expect(back.className).toBe('ic-button');
+  });
+});
+
+describe('enlaces para volver', () => {
+  /** `a` va antes que `b` en el documento. */
+  const before = (a: Element, b: Element) =>
+    Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
+
+  it('el detalle de podcast empieza con «Volver al catálogo»', async () => {
+    renderPodcast({ podcastId: songExploder.id });
+    const title = await screen.findByRole('heading', { level: 1, name: 'Song Exploder' });
+
+    const back = screen.getByRole('link', { name: 'Volver al catálogo' });
+    expect(back.getAttribute('href')).toBe('/');
+    expect(back.className).toBe('ic-back');
+    expect(before(back, title)).toBe(true);
+  });
+
+  it('el detalle de episodio empieza con «Volver al podcast» y no repite otro «Volver»', async () => {
+    renderPodcast({ podcastId: songExploder.id, episodeId: '9000001' });
+    const title = await screen.findByRole('heading', { level: 1, name: 'Episodio 2' });
+
+    const back = screen.getByRole('link', { name: 'Volver al podcast' });
+    expect(back.getAttribute('href')).toBe(`/podcast/${songExploder.id}`);
+    expect(back.className).toBe('ic-back');
+    expect(before(back, sidebar())).toBe(true);
+    expect(before(back, title)).toBe(true);
+    expect(screen.getAllByRole('link', { name: /^Volver/ })).toHaveLength(1);
+  });
+
+  it('el enlace para volver ya está mientras carga y si la carga falla', async () => {
+    renderPodcast(
+      { podcastId: songExploder.id, episodeId: '9000001' },
+      { fetch: () => new Promise<Response>(() => undefined) },
+    );
+    expect(screen.getByRole('heading', { level: 1, name: 'Cargando el podcast' })).toBeDefined();
+    expect(screen.getByRole('link', { name: 'Volver al podcast' }).getAttribute('href')).toBe(
+      `/podcast/${songExploder.id}`,
+    );
+    cleanup();
+
+    renderPodcast({ podcastId: songExploder.id }, { fetch: offline });
+    await screen.findByRole('heading', { level: 1, name: 'No se ha podido cargar el podcast' });
+    expect(screen.getByRole('link', { name: 'Volver al catálogo' }).getAttribute('href')).toBe('/');
   });
 });
 
@@ -170,12 +215,12 @@ describe('detalle de episodio', () => {
     renderPodcast({ podcastId: songExploder.id, episodeId: '9000001' });
 
     expect(await screen.findByRole('heading', { level: 1, name: 'Episodio 2' })).toBeDefined();
-    // El nombre del enlace dice adónde lleva.
-    const back = within(sidebar()).getByRole('link', { name: /^Volver a Song Exploder/ });
-    expect(back.getAttribute('href')).toBe(`/podcast/${songExploder.id}`);
+    // El nombre del enlace dice adónde lleva: el podcast y su autor.
+    const head = within(sidebar()).getByRole('link', { name: /^Song Exploder/ });
+    expect(head.getAttribute('href')).toBe(`/podcast/${songExploder.id}`);
     // Portada, título y autor van dentro del mismo enlace.
-    expect(back.querySelector('ic-cover')).not.toBeNull();
-    expect(within(back).getByText('Hrishikesh Hirway')).toBeDefined();
+    expect(head.querySelector('ic-cover')).not.toBeNull();
+    expect(within(head).getByText('Hrishikesh Hirway')).toBeDefined();
   });
 
   it('el reproductor es nativo, con controles y sin precarga', async () => {
@@ -226,8 +271,11 @@ describe('detalle de episodio', () => {
   it('Un episodio que no existe se explica', async () => {
     renderPodcast({ podcastId: songExploder.id, episodeId: '1' });
 
-    expect(await screen.findByRole('heading', { level: 1, name: 'Episodio no encontrado' })).toBeDefined();
-    const back = screen.getByRole('link', { name: 'Volver al podcast' });
+    const title = await screen.findByRole('heading', { level: 1, name: 'Episodio no encontrado' });
+    // El del mensaje; el de encima de la vista lleva al mismo sitio.
+    const panel = title.closest('section');
+    if (!panel) throw new Error('sin mensaje');
+    const back = within(panel).getByRole('link', { name: 'Volver al podcast' });
     expect(back.getAttribute('href')).toBe(`/podcast/${songExploder.id}`);
     expect(back.className).toBe('ic-button');
   });

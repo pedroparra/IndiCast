@@ -56,18 +56,32 @@ Al hacer `push`, `navigate` escribe en el `history.state` de la entrada nueva la
 - «Volver al catálogo» en el detalle de podcast y «Volver al podcast» en el de episodio, antes de la barra lateral: es lo primero que se ve en una pantalla de 360 px y en escritorio queda alineado con la columna.
 - Enlace de texto (`.ic-back`), no botón: no compite con «Reintentar» ni con el reproductor. Mide al menos 44 px de alto y tiene el foco visible del design system.
 - La flecha la genera el CSS con texto alternativo vacío, para que el lector no la anuncie. La sintaxis `content: "←" / ""` es Baseline solo desde julio de 2024, así que, como indica la guía `accessible-generated-content`, la precede un `content: "←"` simple. Un navegador sin soporte dibuja la flecha igual y, como mucho, la anuncia.
-- El `BackLink` de los estados «no encontrado» conserva su aspecto de botón y pasa a usar `back`.
+- El enlace sale de la ruta, no de los datos: está también mientras carga el detalle y si la carga falla. Con mala conexión es la salida que conserva el filtro (la pestaña «Catálogo» navega a `/` sin él), y la vista no salta 52 px cuando llegan los datos.
+- El `BackLink` de los estados «no encontrado» conserva su aspecto de botón y pasa a usar `back`. En «Episodio no encontrado» hay entonces dos «Volver al podcast», el de encima y el del mensaje: mismo nombre y mismo destino, así que el lector los identifica igual (WCAG 3.2.4), y el del mensaje es la acción natural de ese aviso. En «Podcast no encontrado» no hay enlace de encima (no hay podcast), y el del mensaje pasa de «Volver al inicio» a «Volver al catálogo»: mismo destino, mismo nombre.
+- El enlace de la barra lateral del episodio (portada, título y autor) deja de llamarse «Volver a …» y se llama como el podcast: con «Volver al podcast» justo antes, dos «Volver» seguidos confundirían en la lista de enlaces del lector. También lleva `back`: va al mismo sitio y es el primero que encuentra el teclado desde el título, así que debe restaurar lo mismo.
 - **Alternativas**: nombrar el destino («Volver a PRISMATIC»), descartado porque los títulos largos ocupan varias líneas a 360 px y el nombre ya está justo debajo, en la barra lateral; un botón con aspecto de botón, que pesa visualmente lo mismo que las acciones de la vista; migas de pan, fuera de alcance (ocupan más alto en móvil).
 
 ### D5. El foco no se mueve al enlace
 
-Al navegar, el foco sigue yendo al título de la vista (client-routing, «Foco y título al navegar»). El enlace queda antes del título en el orden del documento: con el teclado se llega a él con Mayús+Tab desde el título.
+Al navegar, el foco sigue yendo al título de la vista (client-routing, «Foco y título al navegar»). El enlace queda antes del título en el orden del documento. En el detalle de podcast, el título está en la barra lateral y se llega al enlace con un Mayús+Tab. En el de episodio hacen falta dos: el primero lleva al enlace de la barra lateral, que también vuelve por el historial (D4).
 
 ## Risks / Trade-offs
 
 - [El shell va justo de budget: 409 B] → La lógica cabe en unas pocas líneas dentro de `Link` y `navigate`. Se mide con `pnpm size` antes de dar la tarea por hecha. Si no cupiera, la decisión se reabre con la cifra.
 - [Entradas creadas antes de este cambio, sin la ruta de procedencia] → El enlace navega con `push`: es el comportamiento del caso sin historial y no rompe nada.
 - [Remote nuevo con shell antiguo] → Ver D3: degrada a un enlace normal. Se despliega antes el shell.
+
+## Mediciones
+
+`pnpm size` tras el cambio, con los arreglos de la revisión de accesibilidad, en gzip, frente al último build de `main`:
+
+| Budget | Antes | Después | Diferencia |
+| --- | ---: | ---: | ---: |
+| shell (inicial) | 81 511 B | 81 558 B | +47 B (quedan 362 B) |
+| shell · CSS | 3 260 B | 3 304 B | +44 B |
+| mf-podcast | 8 573 B | 8 614 B | +41 B |
+
+El minificador conserva las dos declaraciones de `content` (la de respaldo y la del texto alternativo), como ya pasaba con la flecha de ordenar de la tabla.
 
 ## Migration Plan
 

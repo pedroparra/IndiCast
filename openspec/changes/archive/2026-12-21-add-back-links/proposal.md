@@ -11,7 +11,7 @@ En el detalle de un episodio no hay ningún control para volver: la persona que 
 - Si no hay una vista de la app detrás (se entró por la URL directa, desde otra pestaña o desde un marcador), el enlace lleva a su destino sin salir de la app, y el Atrás del navegador devuelve a la página de entrada.
 - Sigue siendo un `<a href>` con la URL del destino: ⌘ o Ctrl + clic lo abre en otra pestaña, se puede copiar y un lector de pantalla lo anuncia como enlace.
 - `Link` de `@indicast/shell-api` gana una prop opcional `back`. El cambio es aditivo: los remotes compilados antes siguen funcionando igual.
-- Los enlaces de los estados «no encontrado» («Volver al inicio», «Volver al podcast») también vuelven por el historial cuando pueden.
+- Los enlaces de los estados «no encontrado» también vuelven por el historial cuando pueden; el de «Podcast no encontrado» pasa de «Volver al inicio» a «Volver al catálogo».
 
 **Fuera de alcance**: migas de pan con toda la jerarquía, el gesto de deslizar para volver y las transiciones entre vistas (tendrán su propio cambio). Tampoco cambia la pestaña «Catálogo» de la navegación, que sigue llevando al catálogo sin filtro.
 
