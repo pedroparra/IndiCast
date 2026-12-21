@@ -59,17 +59,7 @@ export default function PodcastApp() {
     );
 
   const { data } = detail;
-  if (!data) {
-    return (
-      <>
-        {back}
-        <Pending result={detail} />
-      </>
-    );
-  }
-
-  const { podcast, episodes } = data;
-  if (!podcast) {
+  if (data && !data.podcast) {
     // Sin el enlace de arriba: no hay podcast al que volver, y el del mensaje ya lleva al catálogo.
     return (
       <NotFound title="Podcast no encontrado" back={<BackLink to="/">Volver al catálogo</BackLink>}>
@@ -78,24 +68,33 @@ export default function PodcastApp() {
     );
   }
 
-  const episode = episodeId === undefined ? undefined : episodes.find((e) => e.id === episodeId);
+  const podcast = data?.podcast;
+  const episode = episodeId === undefined ? undefined : data?.episodes.find((e) => e.id === episodeId);
 
   return (
     <>
       {back}
+      {/* El mismo contenedor mientras carga y con los datos: el fundido no se repite al llegar y lo que
+          ya estaba en su sitio no parpadea (add-loading-feedback, D3). */}
       <div className="ic-podcast">
-        <Sidebar podcast={podcast} summary={summary} linked={episodeId !== undefined} />
-        {episodeId === undefined ? (
-          <Episodes podcast={podcast} episodes={episodes} result={detail} />
-        ) : episode ? (
-          <EpisodeView episode={episode} result={detail} />
+        {!data || !podcast ? (
+          <Pending result={detail} episode={episodeId !== undefined} />
         ) : (
-          <NotFound
-            title="Episodio no encontrado"
-            back={<BackLink to={podcastPath(podcast.id)}>Volver al podcast</BackLink>}
-          >
-            Este podcast no tiene ningún episodio reciente con el identificador {episodeId}.
-          </NotFound>
+          <>
+            <Sidebar podcast={podcast} summary={summary} linked={episodeId !== undefined} />
+            {episodeId === undefined ? (
+              <Episodes podcast={podcast} episodes={data.episodes} result={detail} />
+            ) : episode ? (
+              <EpisodeView episode={episode} result={detail} />
+            ) : (
+              <NotFound
+                title="Episodio no encontrado"
+                back={<BackLink to={podcastPath(podcast.id)}>Volver al podcast</BackLink>}
+              >
+                Este podcast no tiene ningún episodio reciente con el identificador {episodeId}.
+              </NotFound>
+            )}
+          </>
         )}
       </div>
     </>
@@ -375,6 +374,7 @@ function RetryButton({ result }: { result: QueryResult<unknown> }) {
     <button
       type="button"
       className="ic-button"
+      data-icon="retry"
       aria-disabled={result.fetching || undefined}
       onClick={() => {
         if (!result.fetching) result.refresh();
@@ -408,16 +408,94 @@ function StaleNotice({ result }: { result: QueryResult<unknown> }) {
 /**
  * Carga y error con la misma estructura: el `h1` es el mismo elemento y solo cambia su texto.
  * Al reintentar vuelve el estado de carga, y un nuevo fallo es un aviso nuevo, que se anuncia.
+ * Mientras carga, el esqueleto de la vista en su sitio (add-loading-feedback, D1). La barra lateral
+ * solo en la primera carga: tras un error, el aviso y el reintento ocupan todo el ancho y el título
+ * no cambia de sitio al reintentar.
  */
-function Pending({ result }: { result: QueryResult<unknown> }) {
+function Pending({ result, episode }: { result: QueryResult<unknown>; episode: boolean }) {
   const failed = Boolean(result.error) && !result.fetching;
+  const title = <ViewTitle>{failed ? 'No se ha podido cargar el podcast' : 'Cargando el podcast'}</ViewTitle>;
+  const body = failed ? (
+    <Failure result={result} />
+  ) : (
+    <>
+      {/* En pantalla lo dice el título; el estado es para el lector de pantalla. */}
+      <p role="status" className="ic-visually-hidden">
+        Cargando el podcast…
+      </p>
+      {episode ? EPISODE_SKELETON : EPISODES_SKELETON}
+    </>
+  );
   return (
-    <section className="ic-panel">
-      <ViewTitle>{failed ? 'No se ha podido cargar el podcast' : 'Cargando el podcast'}</ViewTitle>
-      {failed ? <Failure result={result} /> : <p role="status">Cargando el podcast…</p>}
-    </section>
+    <>
+      {!result.error && SIDEBAR_SKELETON}
+      {episode ? (
+        <section className="ic-panel ic-podcast__main ic-episode">
+          {title}
+          {body}
+        </section>
+      ) : (
+        // Como la tabla real: sin panel, con el título en la fila donde irá «Episodios (N)».
+        <section className="ic-podcast__main">
+          <div className="ic-meta">{title}</div>
+          {body}
+        </section>
+      )}
+    </>
   );
 }
+
+const bars = (count: number) => Array.from({ length: count }, (_, i) => <span key={i} className="ic-bone" />);
+
+/** Las formas, con las clases de la vista real: miden lo mismo y nada salta al llegar los datos. */
+const SIDEBAR_SKELETON = (
+  <section className="ic-panel ic-podcast__sidebar ic-skeleton" aria-busy="true" aria-hidden="true" inert>
+    <div className="ic-podcast__head">
+      <span className="ic-bone ic-bone--cover ic-cover--lg" />
+      <span className="ic-podcast__identity">
+        <span className="ic-podcast__name ic-bone" />
+        <span className="ic-row__subtitle ic-bone" />
+      </span>
+    </div>
+    <p className="ic-podcast__summary">{bars(3)}</p>
+  </section>
+);
+
+const EPISODES_SKELETON = (
+  <div className="ic-skeleton" aria-busy="true" aria-hidden="true" inert>
+    <table className="ic-table">
+      <colgroup>
+        <col />
+        <col className="ic-col-date" />
+        <col className="ic-col-num" />
+      </colgroup>
+      <thead>
+        <tr>
+          <th>Título</th>
+          <th>Fecha</th>
+          <th className="ic-num">Duración</th>
+        </tr>
+      </thead>
+      <tbody>
+        {Array.from({ length: 6 }, (_, i) => (
+          <tr key={i}>
+            <td>{bars(1)}</td>
+            <td>{bars(1)}</td>
+            <td>{bars(1)}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  </div>
+);
+
+const EPISODE_SKELETON = (
+  <div className="ic-skeleton" aria-busy="true" aria-hidden="true" inert>
+    <span className="ic-row__subtitle ic-bone" />
+    <span className="ic-bone ic-bone--player" />
+    <p className="ic-prose">{bars(4)}</p>
+  </div>
+);
 
 function Failure({ result }: { result: QueryResult<unknown> }) {
   const ref = useFocusHandoff();

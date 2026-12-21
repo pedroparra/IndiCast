@@ -289,6 +289,51 @@ describe('carga, errores y datos nuevos', () => {
     expect(document.title).toBe('Cargando el podcast · IndiCast');
   });
 
+  it('Mientras carga el detalle se ve su esqueleto', async () => {
+    let answer: (response: Response) => void = () => undefined;
+    renderPodcast(
+      { podcastId: songExploder.id },
+      {
+        fetch: (url) => (url.includes('/lookup') ? new Promise<Response>((r) => (answer = r)) : itunes(url)),
+      },
+    );
+
+    const title = screen.getByRole('heading', { level: 1, name: 'Cargando el podcast' });
+    // Dos partes: la barra lateral y la tabla. El título queda entre ellas, fuera de lo oculto:
+    // recibe el foco y es lo que se lee.
+    const skeletons = [...document.querySelectorAll('.ic-skeleton')];
+    expect(skeletons).toHaveLength(2);
+    for (const skeleton of skeletons) {
+      expect(skeleton.getAttribute('aria-busy')).toBe('true');
+      expect(skeleton.getAttribute('aria-hidden')).toBe('true');
+      expect(skeleton.hasAttribute('inert')).toBe(true);
+      expect(skeleton.contains(title)).toBe(false);
+      expect(skeleton.querySelector('a[href], button')).toBeNull();
+    }
+    // Barra lateral y tabla en su sitio. El título, en la fila donde luego va «Episodios (N)», y la
+    // tabla con su cabecera: nada se mueve al llegar los datos.
+    expect(document.querySelector('.ic-podcast > .ic-podcast__sidebar.ic-skeleton')).not.toBeNull();
+    expect(title.parentElement?.classList.contains('ic-meta')).toBe(true);
+    expect(document.querySelectorAll('.ic-skeleton thead th')).toHaveLength(3);
+    expect(document.querySelectorAll('.ic-skeleton tbody tr').length).toBeGreaterThanOrEqual(5);
+    const layout = document.querySelector('.ic-podcast');
+
+    answer(await itunes(`https://itunes.apple.com/lookup?id=${songExploder.id}`));
+    expect(await screen.findByRole('heading', { level: 1, name: 'Song Exploder' })).toBeDefined();
+    expect(document.querySelector('.ic-skeleton')).toBeNull();
+    // El mismo contenedor: el fundido no se repite y la barra lateral no parpadea.
+    expect(document.querySelector('.ic-podcast')).toBe(layout);
+  });
+
+  it('mientras carga un episodio, el esqueleto es el del episodio', () => {
+    renderPodcast(
+      { podcastId: songExploder.id, episodeId: '9000001' },
+      { fetch: () => new Promise<Response>(() => undefined) },
+    );
+    expect(document.querySelector('.ic-skeleton table')).toBeNull();
+    expect(document.querySelector('.ic-skeleton .ic-bone--player')).not.toBeNull();
+  });
+
   it('si no se puede cargar, el título lo dice y «Reintentar» lleva el foco a él', async () => {
     renderPodcast(
       { podcastId: songExploder.id },
@@ -310,6 +355,32 @@ describe('carga, errores y datos nuevos', () => {
     const again = await screen.findByRole('alert');
     expect(again).not.toBe(alert);
     expect(document.activeElement).toBe(title);
+  });
+
+  it('al reintentar, el título no cambia de sitio', async () => {
+    let fail = true;
+    renderPodcast(
+      { podcastId: songExploder.id },
+      {
+        fetch: (url) =>
+          url.includes('/lookup')
+            ? fail
+              ? Promise.reject(new TypeError('Failed to fetch'))
+              : new Promise<Response>(() => undefined)
+            : itunes(url),
+      },
+    );
+    const title = await screen.findByRole('heading', { level: 1, name: 'No se ha podido cargar el podcast' });
+    // Sin la barra lateral, el error ocupa todo el ancho.
+    expect(document.querySelector('.ic-podcast__sidebar')).toBeNull();
+
+    fail = false;
+    fireEvent.click(screen.getByRole('button', { name: 'Reintentar' }));
+    await screen.findByRole('heading', { level: 1, name: 'Cargando el podcast' });
+    // Mientras reintenta, la barra lateral no vuelve: el título sigue donde estaba.
+    expect(screen.getByRole('heading', { level: 1 })).toBe(title);
+    expect(document.querySelector('.ic-podcast__sidebar')).toBeNull();
+    expect(document.querySelector('.ic-skeleton tbody')).not.toBeNull();
   });
 
   it('Datos nuevos iguales no deshacen el orden de la tabla', async () => {

@@ -173,9 +173,11 @@ export default function Catalog() {
             </button>
           </div>
         )
-      ) : (
+      ) : error && !fetching ? (
         // Al reintentar vuelve la carga, y un nuevo fallo es un aviso nuevo, que se anuncia.
-        error && !fetching && <Failure result={result} />
+        <Failure result={result} />
+      ) : (
+        SKELETON
       )}
     </>
   );
@@ -202,6 +204,7 @@ function RetryButton({ result }: { result: QueryResult<unknown> }) {
     <button
       type="button"
       className="ic-button"
+      data-icon="retry"
       aria-disabled={result.fetching || undefined}
       onClick={() => {
         if (!result.fetching) result.refresh();
@@ -236,6 +239,28 @@ function Failure({ result }: { result: QueryResult<unknown> }) {
     </div>
   );
 }
+
+/**
+ * Mientras llegan los datos, filas con la forma y las clases de las reales: la lista no salta al
+ * llegar (add-loading-feedback, D1). Fuera del árbol de accesibilidad y sin foco; lo que se oye
+ * es el estado de arriba. Doce filas llenan un móvil y cuatro de las tres columnas de escritorio.
+ */
+const SKELETON = (
+  <ol className="ic-list ic-skeleton" aria-busy="true" aria-hidden="true" inert>
+    {Array.from({ length: 12 }, (_, i) => (
+      <li key={i}>
+        <div className="ic-row">
+          <span className="ic-row__rank ic-bone" />
+          <span className="ic-bone ic-bone--cover" />
+          <span className="ic-row__text">
+            <span className="ic-row__title ic-bone" />
+            <span className="ic-row__subtitle ic-bone" />
+          </span>
+        </div>
+      </li>
+    ))}
+  </ol>
+);
 
 function Row({ podcast, eager }: { podcast: PodcastSummary & Searchable; eager: boolean }) {
   return (

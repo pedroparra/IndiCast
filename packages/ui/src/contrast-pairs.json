@@ -10,13 +10,13 @@
   { "fg": "muted", "bg": "hover", "min": 4.5, "use": "texto secundario en filas bajo el puntero" },
   { "fg": "subtle", "bg": "paper", "min": 4.5, "use": "celdas de tabla" },
   { "fg": "danger", "bg": "paper", "min": 4.5, "use": "texto de error" },
-  { "fg": "paper", "bg": "ink", "min": 4.5, "use": "texto de la cabecera" },
+  { "fg": "paper", "bg": "ink", "min": 4.5, "use": "texto e icono «sin conexión» de la cabecera" },
   { "fg": "header-muted", "bg": "ink", "min": 4.5, "use": "estado en la cabecera" },
   {
     "fg": "accent",
     "bg": "ink",
     "min": 3,
-    "use": "barra de carga, foco y aviso sin conexión en la cabecera"
+    "use": "barra de carga y foco en la cabecera"
   },
   { "fg": "online", "bg": "ink", "min": 3, "use": "indicador en línea" },
   { "fg": "ink", "bg": "paper", "min": 3, "use": "contorno de foco" },

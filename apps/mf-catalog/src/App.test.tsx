@@ -200,6 +200,25 @@ describe('catálogo', () => {
     expect(replace.mock.invocationCallOrder[0]).toBeLessThan(push.mock.invocationCallOrder[0] ?? 0);
   });
 
+  it('Mientras carga el catálogo se ven filas de esqueleto', async () => {
+    renderCatalog();
+
+    const skeleton = document.querySelector('.ic-skeleton');
+    if (!(skeleton instanceof HTMLElement)) throw new Error('sin esqueleto');
+    // Oculto al lector y sin foco: lo que se oye es el estado.
+    expect(skeleton.getAttribute('aria-busy')).toBe('true');
+    expect(skeleton.getAttribute('aria-hidden')).toBe('true');
+    expect(skeleton.hasAttribute('inert')).toBe(true);
+    // Filas con la forma de las reales.
+    expect(skeleton.querySelectorAll(':scope > li > .ic-row').length).toBeGreaterThanOrEqual(8);
+    expect(skeleton.querySelector('a[href], button')).toBeNull();
+    expect(results().textContent).toBe('Cargando podcasts…');
+
+    await screen.findByText('Song Exploder');
+    expect(document.querySelector('.ic-skeleton')).toBeNull();
+    expect(rows()).toHaveLength(5);
+  });
+
   it('el estado de carga y el número de resultados se anuncian en la misma región', async () => {
     renderCatalog();
     const status = results();

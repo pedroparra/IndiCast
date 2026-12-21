@@ -231,10 +231,6 @@
     color: var(--ic-paper);
   }
 
-  ic-network-status[offline]::before {
-    background: var(--ic-accent);
-  }
-
   /* Navegación entre secciones, bajo la cabecera fija (add-insight-pages, D2). La página actual
      lleva una barra y negrita, no solo color. */
   .ic-nav ul {
@@ -295,8 +291,9 @@
     color: var(--ic-muted);
   }
 
-  /* Una fila .ic-meta puede hacer de título de sección sin cambiar de aspecto. */
-  .ic-meta > :is(h2, h3) {
+  /* Una fila .ic-meta puede hacer de título de sección sin cambiar de aspecto; también el h1 del
+     esqueleto del detalle, que ocupa la fila de «Episodios (N)» (add-loading-feedback, D1). */
+  .ic-meta > :is(h1, h2, h3) {
     margin: 0;
     font: inherit;
     letter-spacing: inherit;
@@ -358,7 +355,7 @@
   }
 
   /* Enlace para volver (add-back-links, D4): discreto, encima de la vista, solo tan ancho como su
-     texto. La flecha no se lee; sin soporte del texto alternativo, se pinta igual. */
+     texto. La flecha es un icono sin texto (add-loading-feedback, D2): no se lee. */
   .ic-back {
     display: flex;
     align-items: center;
@@ -369,11 +366,6 @@
     font-weight: 600;
     color: var(--ic-ink);
     text-underline-offset: 0.15em;
-  }
-
-  .ic-back::before {
-    content: '←';
-    content: '←' / '';
   }
 
   /* Título de cada vista: recibe el foco al navegar (add-podcast-views, D3). */
@@ -483,6 +475,7 @@
     padding-inline: var(--ic-space-4) var(--ic-space-3);
     color: var(--ic-ink);
     text-decoration: none;
+    transition: background-color 120ms;
   }
 
   .ic-row:hover {
@@ -542,6 +535,10 @@
   .ic-podcast {
     display: grid;
     align-items: start;
+  }
+
+  .ic-podcast > :only-child {
+    grid-column: 1 / -1;
   }
 
   /* Container query sobre el área, no sobre el viewport: el relleno ya lo pone el área (add-desktop-layout, D2, D4). */
@@ -893,5 +890,135 @@
     font-size: 13px;
     font-weight: 600;
     color: var(--ic-muted);
+  }
+
+  /* Iconos (add-loading-feedback, D2). SVG embebidos como máscara: sin peticiones, del color del
+     texto (también el forzado) y sin texto propio, así que no cambian el nombre accesible. */
+  [data-icon]::before,
+  .ic-back::before,
+  .ic-field::before,
+  ic-network-status[offline]::before {
+    content: '';
+    display: inline-block;
+    flex: none;
+    inline-size: 1.25em;
+    block-size: 1.25em;
+    vertical-align: -0.25em;
+    background: currentColor;
+    mask: var(--ic-icon) center / contain no-repeat;
+    forced-color-adjust: none;
+  }
+
+  .ic-back {
+    --ic-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M19 12H5m7 7-7-7 7-7'/%3E%3C/svg%3E");
+  }
+
+  .ic-field {
+    --ic-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M11 4a7 7 0 1 0 0 14 7 7 0 1 0 0-14m10 17-5-5'/%3E%3C/svg%3E");
+  }
+
+  [data-icon='retry'] {
+    --ic-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 12a8 8 0 1 1-2.3-5.7L20 9m0-5v5h-5'/%3E%3C/svg%3E");
+  }
+
+  ic-network-status[offline] {
+    --ic-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 9a15 15 0 0 1 20 0M5 12.5a10 10 0 0 1 14 0M8.5 16a5 5 0 0 1 7 0M12 19.5h.01M3 3l18 18'/%3E%3C/svg%3E");
+  }
+
+  /* Esqueletos (add-loading-feedback, D1). Solo dentro de un contenedor que está cargando. Cada forma
+     ocupa la altura de una línea real (1lh): 0,7 de barra y 0,15 de margen arriba y abajo. */
+  .ic-skeleton[aria-busy='true'] .ic-bone {
+    display: block;
+    block-size: 0.7lh;
+    margin-block: 0.15lh;
+    background-color: var(--ic-line);
+    border-radius: 4px;
+  }
+
+  .ic-skeleton .ic-row__rank {
+    inline-size: 1.6em;
+    margin-inline-end: 0.6em;
+  }
+
+  .ic-skeleton .ic-row__title,
+  .ic-skeleton .ic-podcast__name {
+    inline-size: 70%;
+  }
+
+  /* Sin texto, la columna del nombre no tendría ancho junto a la portada. */
+  .ic-skeleton .ic-podcast__identity {
+    flex: 1;
+  }
+
+  .ic-skeleton li:nth-child(even) .ic-row__title,
+  .ic-skeleton p > .ic-bone:last-child {
+    inline-size: 55%;
+  }
+
+  .ic-skeleton .ic-row__subtitle {
+    inline-size: 40%;
+  }
+
+  .ic-skeleton[aria-busy='true'] .ic-bone--cover {
+    flex: none;
+    inline-size: var(--ic-cover-size, 44px);
+    block-size: var(--ic-cover-size, 44px);
+    margin: 0;
+    border-radius: var(--ic-radius);
+  }
+
+  .ic-skeleton[aria-busy='true'] .ic-bone--player {
+    block-size: 54px;
+    margin-block-start: var(--ic-space-4);
+    border-radius: 27px;
+  }
+
+  /* El brillo, solo sin la preferencia de movimiento reducido; sin él, el tono plano. Dos pasadas y
+     se queda quieto, fuera de la vista (WCAG 2.2.2): con red lenta no se mueve más de 5 s. */
+  @media (prefers-reduced-motion: no-preference) {
+    .ic-skeleton[aria-busy='true'] .ic-bone {
+      background-image: linear-gradient(110deg, transparent 40%, var(--ic-hover) 50%, transparent 60%);
+      background-size: 200% 100%;
+      background-attachment: fixed;
+      animation: ic-shimmer 1.8s linear 2 forwards;
+    }
+
+    /* Las vistas aparecen con un fundido breve (D3); con movimiento reducido no existe. */
+    .ic-list:not(.ic-skeleton),
+    .ic-podcast {
+      animation: ic-fade 150ms ease-out;
+    }
+  }
+
+  @keyframes ic-shimmer {
+    from {
+      background-position: 150% 0;
+    }
+
+    to {
+      background-position: -50% 0;
+    }
+  }
+
+  /* Con colores forzados, el icono no hereda el color forzado (su forced-color-adjust es none): se
+     pinta con el del texto del sistema, que contrasta con el fondo en esquema claro y oscuro. */
+  @media (forced-colors: active) {
+    .ic-skeleton[aria-busy='true'] .ic-bone {
+      forced-color-adjust: none;
+      background: GrayText;
+    }
+
+    [data-icon]::before,
+    .ic-back::before,
+    .ic-field::before,
+    ic-network-status[offline]::before {
+      background: CanvasText;
+    }
+  }
+
+  @keyframes ic-fade {
+    from {
+      opacity: 0;
+    }
   }
 }

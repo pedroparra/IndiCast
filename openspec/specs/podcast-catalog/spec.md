@@ -66,3 +66,10 @@ Con el buscador vacío, la vista principal SHALL mostrar por encima de la lista 
 #### Scenario: Borrar el historial quita las sugerencias y deja el foco en el buscador
 - **WHEN** se pulsa «Borrar historial»
 - **THEN** la sección desaparece, el historial del predictor queda vacío, el lector de pantalla anuncia «Historial borrado» y el foco pasa al buscador, donde entra lo siguiente que se teclee
+
+### Requirement: Esqueleto mientras carga el catálogo
+Mientras cargan los datos del catálogo, la vista SHALL mostrar filas de esqueleto con la forma de las filas reales en lugar de la lista. Las filas de esqueleto SHALL quedar fuera del árbol de accesibilidad y no SHALL recibir el foco; el estado de la vista SHALL seguir diciendo que carga. Cuando llegan los datos, la lista SHALL ocupar su lugar.
+
+#### Scenario: Mientras carga el catálogo se ven filas de esqueleto
+- **WHEN** se abre el catálogo y sus datos aún no han llegado
+- **THEN** se ven filas de esqueleto, ocultas al lector de pantalla y sin foco, el estado dice «Cargando podcasts…» y, al llegar los datos, la lista sustituye al esqueleto

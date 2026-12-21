@@ -155,6 +155,24 @@ describe('ic-search', () => {
     expect(input.getAttribute('aria-keyshortcuts')).toBe('F2');
   });
 
+  it('un toque en la lupa o en el borde del campo enfoca el buscador', () => {
+    document.body.innerHTML = `
+      <ic-search>
+        <label for="q">Buscar podcast</label>
+        <div class="ic-field"><input id="q" type="search"><kbd>/</kbd></div>
+      </ic-search>`;
+    defineElements();
+    const field = document.querySelector<HTMLElement>('.ic-field');
+    const input = document.querySelector('input');
+    // La lupa es un ::before del campo: el toque le llega al propio campo.
+    field?.click();
+    expect(document.activeElement).toBe(input);
+
+    input?.blur();
+    document.querySelector('kbd')?.click();
+    expect(document.activeElement).toBe(input);
+  });
+
   it('deja de escuchar «/» cuando sale de la página', () => {
     const { input, search } = setup();
     search.remove();

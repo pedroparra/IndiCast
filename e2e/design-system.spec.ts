@@ -149,3 +149,153 @@ test('El foco del teclado siempre es visible', async ({ page }) => {
 
   expect(problems).toEqual([]);
 });
+
+test.describe('iconos y movimiento', () => {
+  /** Retiene el top 100 hasta que se llame a la función devuelta: así se ve el esqueleto. */
+  async function holdTop(page: Page) {
+    let release: () => void = () => undefined;
+    const held = new Promise<void>((resolve) => (release = resolve));
+    await page.route('https://itunes.apple.com/**/rss/toppodcasts/**', async (route) => {
+      await held;
+      await route.fallback();
+    });
+    return release;
+  }
+  const pseudo = (page: Page, selector: string) =>
+    page
+      .locator(selector)
+      .first()
+      .evaluate((el) => {
+        const before = getComputedStyle(el, '::before');
+        return { mask: before.maskImage, fill: before.backgroundColor, color: getComputedStyle(el).color };
+      });
+
+  test('Los iconos no hacen peticiones y siguen el color del texto', async ({ page }) => {
+    const icons: string[] = [];
+    page.on('request', (r) => {
+      if (/\.svg(\?|$)/.test(r.url())) icons.push(r.url());
+    });
+    await mockItunes(page);
+    await page.goto(SHELL);
+    await expect(page.getByRole('searchbox', { name: 'Buscar podcast' })).toBeVisible();
+
+    const lupa = await pseudo(page, '.ic-field');
+    expect(lupa.mask).toMatch(/^url\("data:image\/svg\+xml,/);
+    expect(lupa.fill).toBe(lupa.color);
+    expect(icons).toEqual([]);
+  });
+
+  test('Los iconos no cambian el nombre accesible', async ({ page }) => {
+    await mockItunes(page);
+    await page.route('https://itunes.apple.com/lookup**', (route) => route.fulfill({ status: 500 }));
+    await page.goto('/podcast/1000001/episode/9100000');
+
+    const back = page.getByRole('link', { name: 'Volver al podcast' });
+    const retry = page.getByRole('button', { name: 'Reintentar' });
+    await expect(retry).toBeVisible({ timeout: 15_000 });
+    await expect(back).toHaveAccessibleName('Volver al podcast');
+    await expect(retry).toHaveAccessibleName('Reintentar');
+    // Y los dos llevan icono.
+    expect((await pseudo(page, '.ic-back')).mask).toMatch(/^url\("data:/);
+    expect((await pseudo(page, '[data-icon="retry"]')).mask).toMatch(/^url\("data:/);
+  });
+
+  test('Con colores forzados los iconos se ven', async ({ page }) => {
+    await mockItunes(page);
+    await page.route('https://itunes.apple.com/lookup**', (route) => route.fulfill({ status: 500 }));
+    /** Luminancia relativa de un color `rgb()`, para el contraste de WCAG. */
+    const contrast = (a: string, b: string) => {
+      const lum = (color: string) => {
+        const [r = 0, g = 0, b = 0] = (color.match(/\d+(\.\d+)?/g) ?? []).map(Number).map((c) => {
+          const s = c / 255;
+          return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+        });
+        return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+      };
+      const [hi, lo] = [lum(a), lum(b)].sort((x, y) => y - x);
+      return ((hi ?? 0) + 0.05) / ((lo ?? 0) + 0.05);
+    };
+    for (const colorScheme of ['dark', 'light'] as const) {
+      await page.emulateMedia({ forcedColors: 'active', colorScheme });
+      await page.goto('/podcast/1000001');
+      await expect(page.getByRole('button', { name: 'Reintentar' })).toBeVisible({ timeout: 15_000 });
+      await page.context().setOffline(true);
+      await page.evaluate(() => window.dispatchEvent(new Event('offline')));
+      await expect(page.locator('ic-network-status[offline]')).toBeAttached();
+      for (const selector of ['.ic-back', '[data-icon="retry"]', 'ic-network-status[offline]']) {
+        const { fill, canvas } = await page
+          .locator(selector)
+          .first()
+          .evaluate((el) => {
+            // El fondo sobre el que se ve: el del primer antepasado que lo tenga.
+            let node: Element | null = el;
+            let canvas = 'rgba(0, 0, 0, 0)';
+            while (node && /rgba\(0, 0, 0, 0\)|transparent/.test(canvas)) {
+              canvas = getComputedStyle(node).backgroundColor;
+              node = node.parentElement;
+            }
+            return { fill: getComputedStyle(el, '::before').backgroundColor, canvas };
+          });
+        expect(contrast(fill, canvas), `${selector} en esquema ${colorScheme}`).toBeGreaterThanOrEqual(3);
+      }
+      await page.context().setOffline(false);
+    }
+  });
+
+  test('Las vistas aparecen con un fundido breve', async ({ page }) => {
+    await mockItunes(page);
+    await page.goto(SHELL);
+    const list = page.getByRole('list', { name: 'Podcasts' });
+    await expect(list).toBeVisible();
+
+    const { name, duration } = await list.evaluate((el) => {
+      const style = getComputedStyle(el);
+      return { name: style.animationName, duration: Number.parseFloat(style.animationDuration) };
+    });
+    expect(name).not.toBe('none');
+    expect(duration).toBeGreaterThan(0);
+    expect(duration).toBeLessThanOrEqual(0.2);
+  });
+
+  test('El brillo de los esqueletos se para solo', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await mockItunes(page);
+    await holdTop(page);
+    await page.goto(SHELL);
+    const shape = page.locator('.ic-skeleton .ic-row__title').first();
+    await expect(shape).toBeAttached();
+    const { image, count, duration } = await shape.evaluate((el) => {
+      const style = getComputedStyle(el);
+      return {
+        image: style.backgroundImage,
+        count: Number(style.animationIterationCount),
+        duration: Number.parseFloat(style.animationDuration),
+      };
+    });
+    expect(image).toContain('gradient');
+    expect(Number.isFinite(count)).toBe(true);
+    expect(count * duration).toBeLessThan(5);
+  });
+
+  test('Con movimiento reducido no hay fundido ni brillo', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await mockItunes(page);
+    const release = await holdTop(page);
+    await page.goto(SHELL);
+
+    const shape = page.locator('.ic-skeleton .ic-row__title').first();
+    await expect(shape).toBeAttached();
+    const still = await shape.evaluate((el) => {
+      const style = getComputedStyle(el);
+      return { image: style.backgroundImage, tone: style.backgroundColor };
+    });
+    expect(still.image).toBe('none');
+    expect(still.tone).not.toBe('rgba(0, 0, 0, 0)');
+
+    release();
+    const list = page.getByRole('list', { name: 'Podcasts' });
+    await expect(list).toBeVisible();
+    // Ni siquiera una animación acortada: con movimiento reducido el fundido no existe.
+    expect(await list.evaluate((el) => getComputedStyle(el).animationName)).toBe('none');
+  });
+});

@@ -12,6 +12,8 @@ import { BRAND } from '../brand';
  *   Umbrales: `scan-min-length` (4) y `scan-max-interval` en ms (35).
  * - Dentro de una ráfaga, el atajo es parte del código (`AB/2026/CD`), y una ráfaga que
  *   empezó fuera del campo no se emite: sería un código incompleto.
+ * - Un toque en el recuadro del campo (`.ic-field`) fuera del `<input>`, como en la lupa o en la
+ *   tecla del atajo, enfoca el campo: todo el recuadro parece el campo (add-loading-feedback).
  */
 const EDITABLE = 'input, textarea, select, [contenteditable]:not([contenteditable="false"])';
 
@@ -51,12 +53,14 @@ export class IcSearch extends HTMLElement {
     // Puede ejecutarse más de una vez: añadir el mismo listener dos veces no lo duplica.
     document.addEventListener('keydown', this.#onDocumentKeydown);
     this.addEventListener('keydown', this.#onKeydown);
+    this.addEventListener('click', this.#onClick);
     this.#announceShortcut();
   }
 
   disconnectedCallback(): void {
     document.removeEventListener('keydown', this.#onDocumentKeydown);
     this.removeEventListener('keydown', this.#onKeydown);
+    this.removeEventListener('click', this.#onClick);
   }
 
   attributeChangedCallback(): void {
@@ -93,6 +97,12 @@ export class IcSearch extends HTMLElement {
     if (!input) return;
     event.preventDefault();
     input.focus();
+  };
+
+  #onClick = (event: MouseEvent): void => {
+    const target = event.target;
+    if (target instanceof Element && target !== this.input && target.closest('.ic-field'))
+      this.input?.focus();
   };
 
   #onKeydown = (event: KeyboardEvent): void => {
