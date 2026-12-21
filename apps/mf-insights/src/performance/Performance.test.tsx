@@ -1,6 +1,6 @@
 import type { DataClient, DataWarning, MfeStats, PrefetchStats } from '@indicast/data';
-import { DataContext } from '@indicast/shell-api';
-import { act, cleanup, render, screen, within } from '@testing-library/react';
+import { DataContext, ShellContext, type NetworkMode, type NetworkSimulation } from '@indicast/shell-api';
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Performance } from './Performance';
 import type { ScriptEntry } from './scripts';
@@ -31,15 +31,53 @@ function fakeData(session: Session) {
 
 const noVitals = () => Promise.resolve({ watchVitals: () => () => undefined });
 
-function renderPage(session: Partial<Session> = {}, props: Partial<Parameters<typeof Performance>[0]> = {}) {
+function renderPage(
+  session: Partial<Session> = {},
+  props: Partial<Parameters<typeof Performance>[0]> = {},
+  network?: NetworkSimulation,
+) {
   const state: Session = { stats: {}, warnings: [], prefetch: NO_PREFETCH, ...session };
   const { client, reads } = fakeData(state);
   render(
-    <DataContext value={client}>
-      <Performance scripts={() => []} remotes={{}} vitals={noVitals} {...props} />
-    </DataContext>,
+    <ShellContext value={{ appName: 'IndiCast', ...(network ? { network: () => loaded(network) } : {}) }}>
+      <DataContext value={client}>
+        <Performance scripts={() => []} remotes={{}} vitals={noVitals} {...props} />
+      </DataContext>
+    </ShellContext>,
   );
   return { state, reads };
+}
+
+/** Una promesa ya resuelta y marcada como tal, como las que `use()` lee sin suspender. */
+const promises = new WeakMap<object, Promise<NetworkSimulation>>();
+function loaded(network: NetworkSimulation) {
+  let promise = promises.get(network);
+  if (!promise) {
+    promise = Object.assign(Promise.resolve(network), { status: 'fulfilled', value: network });
+    promises.set(network, promise);
+  }
+  return promise;
+}
+
+/** La red simulada del shell, en memoria. */
+function fakeNetwork(start: NetworkMode) {
+  let mode = start;
+  const listeners = new Set<() => void>();
+  const set = vi.fn((next: NetworkMode) => {
+    mode = next;
+    for (const listener of listeners) listener();
+  });
+  const network: NetworkSimulation = {
+    mode: () => mode,
+    set,
+    subscribe: (listener) => {
+      listeners.add(listener);
+      return () => {
+        listeners.delete(listener);
+      };
+    },
+  };
+  return { network, set };
 }
 
 /** Las celdas de cada fila de una tabla, como texto. */
@@ -307,6 +345,42 @@ describe('página de rendimiento', () => {
     });
     expect(speed.text).toContain('Se movió al cargar: este navegador no lo mide.');
     expect(speed.text).toContain('Responde a un toque: este navegador no lo mide.');
+  });
+
+  it('el control de red simulada marca el modo del shell y lo cambia al elegir otra opción', () => {
+    const { network, set } = fakeNetwork('slow');
+    renderPage({}, {}, network);
+
+    // Justo después de las cuatro respuestas.
+    const headings = screen.getAllByRole('heading', { level: 2 }).map((heading) => heading.textContent);
+    expect(headings[4]).toBe('Probar con otra red');
+    const group = screen.getByRole('group', {
+      name: 'Red de esta pestaña',
+      description: /^Para ver cómo se comporta la app con mala red\. Se aplica al momento/,
+    });
+    const radio = (name: string) => within(group).getByRole<HTMLInputElement>('radio', { name });
+    expect(
+      within(group)
+        .getAllByRole('radio')
+        .map((input) => (input as HTMLInputElement).labels?.[0]?.textContent),
+    ).toEqual(['Normal', 'Lenta (3 segundos más por petición)', 'Sin conexión']);
+    expect(radio('Lenta (3 segundos más por petición)').checked).toBe(true);
+
+    fireEvent.click(radio('Sin conexión'));
+    expect(set).toHaveBeenCalledExactlyOnceWith('offline');
+    expect(radio('Sin conexión').checked).toBe(true);
+
+    // Si el shell cambia el modo por su cuenta, el control lo sigue.
+    act(() => {
+      network.set('normal');
+    });
+    expect(radio('Normal').checked).toBe(true);
+
+    // Otro host sin red simulada: el bloque no se pinta.
+    cleanup();
+    renderPage();
+    expect(screen.queryByRole('group', { name: 'Red de esta pestaña' })).toBeNull();
+    expect(screen.queryByRole('heading', { name: 'Probar con otra red' })).toBeNull();
   });
 
   it('Los datos de la página de rendimiento se actualizan solos mientras está visible', () => {

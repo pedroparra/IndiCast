@@ -63,6 +63,10 @@ El JavaScript que una app descarga después del primer render SHALL tener un bud
 - **WHEN** se genera el build de producción de `mf-insights`
 - **THEN** la medición de Web Vitals ocupa 4 KB gzip o menos en un chunk diferido que no cuenta en los 10 KB del remote
 
+#### Scenario: La simulación de red cabe en su budget y no cuenta en el inicial del shell
+- **WHEN** se genera el build de producción del shell
+- **THEN** el código que simula una red lenta o sin conexión ocupa 1 KB gzip o menos en un chunk diferido que no cuenta en los 80 KB iniciales del shell
+
 ### Requirement: Librerías vetadas por peso
 El código MUST NOT importar librerías de la lista de vetadas: librerías pesadas para las que existe una alternativa nativa o mucho más ligera.
 

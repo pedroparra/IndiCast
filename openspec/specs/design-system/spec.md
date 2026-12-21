@@ -59,7 +59,7 @@ Una tabla ordenable SHALL permitir ordenar sus filas por una columna desde un bo
 - **THEN** las filas son los mismos elementos que antes, en otro orden, y el foco sigue en el botón pulsado
 
 ### Requirement: Alternativas sin conexión
-Los componentes que dependen de la red SHALL seguir mostrando información útil cuando esta falla, y el estado de la conexión SHALL anunciarse.
+Los componentes que dependen de la red SHALL seguir mostrando información útil cuando esta falla, y el estado de la conexión SHALL anunciarse, también cuando la red es simulada.
 
 #### Scenario: Una portada que no carga muestra las iniciales
 - **WHEN** la imagen de una portada no se puede cargar
@@ -68,6 +68,10 @@ Los componentes que dependen de la red SHALL seguir mostrando información útil
 #### Scenario: El indicador de conexión cambia al perder la red
 - **WHEN** el navegador pierde la conexión y después la recupera
 - **THEN** el indicador muestra «Sin conexión» y luego «En línea», expuesto como mensaje de estado
+
+#### Scenario: El indicador de conexión dice cuándo la red es simulada
+- **WHEN** el indicador recibe que la red se simula lenta y después sin conexión
+- **THEN** muestra «Red lenta (simulada)» y luego «Sin conexión (simulada)», con el icono de sin conexión solo en el segundo, expuesto como mensaje de estado
 
 ### Requirement: Antigüedad de los datos visible
 El design system SHALL mostrar la antigüedad de un dato en texto relativo en español, actualizado sin intervención, con un único temporizador para toda la página.

@@ -1,6 +1,12 @@
 import type { MfeStats, RequestSource } from '@indicast/data';
-import { DataContext, ViewTitle } from '@indicast/shell-api';
-import { use, useEffect, useReducer, useState, type ReactNode } from 'react';
+import {
+  DataContext,
+  ShellContext,
+  ViewTitle,
+  type NetworkMode,
+  type NetworkSimulation,
+} from '@indicast/shell-api';
+import { use, useEffect, useId, useReducer, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { budgets } from './budgets';
 import { scriptPieces, type Piece, type ScriptEntry } from './scripts';
 import type { Vital, watchVitals } from './vitals';
@@ -138,6 +144,51 @@ function Block({ title, wide, children }: { title: string; wide?: boolean; child
   );
 }
 
+const MODES: readonly [NetworkMode, string][] = [
+  ['normal', 'Normal'],
+  ['slow', 'Lenta (3 segundos más por petición)'],
+  ['offline', 'Sin conexión'],
+];
+
+/**
+ * Probar con otra red (add-network-simulation, D4): radios nativos en un `fieldset` con su
+ * `legend`. Las flechas cambian de opción y la elegida se aplica al momento.
+ */
+function NetworkChoice({ network }: { network: NetworkSimulation }) {
+  const mode = useSyncExternalStore(network.subscribe, network.mode);
+  const help = useId();
+  return (
+    <Block title="Probar con otra red" wide>
+      {/* Sin el recuadro por defecto aquí y no en el CSS del shell: solo existe en esta página (D4). */}
+      <fieldset aria-describedby={help} style={{ margin: 0, padding: 0, border: 0 }}>
+        <legend className="ic-prose" style={{ padding: 0 }}>
+          Red de esta pestaña
+        </legend>
+        {MODES.map(([value, label]) => (
+          <label key={value} className="ic-row">
+            <input
+              type="radio"
+              name="network"
+              value={value}
+              checked={mode === value}
+              onChange={() => {
+                network.set(value);
+              }}
+            />
+            {label}
+          </label>
+        ))}
+      </fieldset>
+      <p id={help} className="ic-prose">
+        Para ver cómo se comporta la app con mala red. Se aplica al momento y dura lo que esta pestaña,
+        también al recargarla. «Lenta» hace esperar a cada petición de datos y a cada parte de la app que aún
+        no se había descargado; «Sin conexión» hace como si no hubiera red. Las portadas y el audio no se
+        frenan.
+      </p>
+    </Block>
+  );
+}
+
 /** Una respuesta del resumen: la pregunta, una cifra grande con su etiqueta y la frase que la explica (D1). */
 function Answer({
   question,
@@ -189,6 +240,9 @@ export function Performance({
 }: Props) {
   useEvery(every);
   const data = use(DataContext);
+  // La simulación de red llega en un chunk diferido del shell, que se pide a la vez que este remote.
+  const shell = use(ShellContext);
+  const network = shell?.network ? use(shell.network()) : undefined;
   const [measured, setMeasured] = useState<ReadonlyMap<Vital['name'], Vital>>(new Map());
   useEffect(() => {
     let stop: (() => void) | undefined;
@@ -308,6 +362,8 @@ export function Performance({
             : `Mientras buscas, la app prepara en segundo plano lo que sueles abrir después. Te ha ahorrado ${waitLong(prefetch.savedMs)} de espera; lo preparado que no abriste ocupa ${bytesLong(prefetch.unusedBytes)}.`}
         </p>
       </Answer>
+
+      {network && <NetworkChoice network={network} />}
 
       <Block title="Qué hace la app para ir rápida" wide>
         <ul className="ic-prose">

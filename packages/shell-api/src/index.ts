@@ -19,4 +19,4 @@ export {
   type Route,
   type Snapshot,
 } from './router';
-export { ShellContext, useShell, type ShellInfo } from './shell';
+export { ShellContext, useShell, type NetworkMode, type NetworkSimulation, type ShellInfo } from './shell';

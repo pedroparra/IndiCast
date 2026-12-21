@@ -21,7 +21,13 @@ declare module 'react' {
       'ic-sortable-table': Base & { 'onic-sort'?: (event: CustomEvent<SortDetail>) => void };
       'ic-cover': Base & { label: string };
       'ic-relative-time': Base & { datetime: string };
-      'ic-network-status': Base & { 'online-label'?: string; 'offline-label'?: string };
+      'ic-network-status': Base & {
+        'online-label'?: string;
+        'offline-label'?: string;
+        simulated?: 'slow' | 'offline' | undefined;
+        'slow-label'?: string;
+        'simulated-offline-label'?: string;
+      };
     }
   }
 }

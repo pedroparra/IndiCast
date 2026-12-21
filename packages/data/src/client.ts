@@ -153,6 +153,7 @@ export function createDataClient(options: DataClientOptions = {}): DataClient {
     maxRetryAfter = 10_000,
     timeout = 10_000,
     onNetworkStart,
+    through = (send: () => Promise<Response>) => send(),
     onWarning,
     observeResources = performanceResources,
     expose = true,
@@ -292,12 +293,16 @@ export function createDataClient(options: DataClientOptions = {}): DataClient {
     const url = absolute(query.url);
     expected.set(url, (expected.get(url) ?? 0) + 1);
     try {
-      const response = await request(query.url, {
-        headers,
-        signal: controller.signal,
-        // Que el prefetch no compita con lo que la persona espera (add-search-prediction, D6).
-        ...(low ? { priority: 'low' as const } : {}),
-      });
+      const response = await through(
+        () =>
+          request(query.url, {
+            headers,
+            signal: controller.signal,
+            // Que el prefetch no compita con lo que la persona espera (add-search-prediction, D6).
+            ...(low ? { priority: 'low' as const } : {}),
+          }),
+        controller.signal,
+      );
       if (response.status === 304) return { status: 304, attempts: 1 };
       if (!response.ok) throw new Failure(httpError(response.status), retryAfter(response, now()));
       const tag = response.headers.get('etag');

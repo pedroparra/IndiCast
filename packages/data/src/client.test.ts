@@ -139,6 +139,32 @@ describe('frescura', () => {
   });
 });
 
+describe('paso previo a la red', () => {
+  it('cada petición pasa por «through» antes de salir, con su señal de cancelación', async () => {
+    const { fetch, calls } = fakeFetch(() => json({ names: ['Uno'] }));
+    const held: { send?: () => Promise<Response>; signal?: AbortSignal } = {};
+    const release = deferred<undefined>();
+    const c = client({
+      fetch,
+      through: (send, signal) => {
+        Object.assign(held, { send, signal });
+        return release.promise.then(send);
+      },
+    });
+
+    const done = c.ensure(topPodcasts, 'mf-catalog');
+    await settle();
+    // Retenida: aún no ha salido.
+    expect(calls).toHaveLength(0);
+    expect(held.signal).toBeInstanceOf(AbortSignal);
+
+    release.resolve(undefined);
+    await done;
+    expect(calls).toHaveLength(1);
+    expect(c.getState(topPodcasts.key).data).toEqual(['Uno']);
+  });
+});
+
 describe('sin conexión', () => {
   async function storedTwoDaysAgo() {
     const storage = memoryStorage();

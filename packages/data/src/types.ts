@@ -108,6 +108,12 @@ export interface DataClientOptions {
   /** Se llama al empezar cada petición de red; la función devuelta, al terminar. */
   onNetworkStart?: () => () => void;
   /**
+   * Por aquí pasa cada petición justo antes de salir: recibe cómo hacerla y su señal de
+   * cancelación, y decide cuándo hacerla. El shell lo usa para simular una red lenta o sin
+   * conexión (add-network-simulation, D1).
+   */
+  through?: (send: () => Promise<Response>, signal: AbortSignal) => Promise<Response>;
+  /**
    * Recibe cada aviso en cuanto se detecta: una URL pedida con dos claves (el mismo que guarda
    * `warnings()`) o una petición fuera de la capa de datos (sin claves ni MFEs). Lo usa la
    * monitorización del shell.

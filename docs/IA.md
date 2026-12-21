@@ -354,3 +354,28 @@ Los dos, porque el cambio toca el CSS del shell, que va justo de budget, y los e
   - El título recibe el foco dos veces (el del armazón y el del catálogo), en el mismo sitio. Es el precio de que el foco no se quede en `<body>`.
   - Con colores forzados, la barra de carga de la cabecera no se ve. Es anterior a este cambio; queda para un cambio que toque esos estilos.
 - **Sin comprobar:** lectores de pantalla reales, WebKit y Firefox (en Firefox, «/» sin campo abre la búsqueda rápida del navegador, como antes del cambio) y un dispositivo físico.
+
+### `a11y-reviewer` y `bundle-reviewer` sobre `add-network-simulation` (2026-12-21)
+
+- **Veredicto:** aprobado con cambios.
+- **Lo que comprobó:** con Playwright sobre el build de producción:
+  - el árbol de accesibilidad (`group` «Red de esta pestaña» con sus tres radios), el tabulador y las flechas, sin trampa de foco;
+  - filas de 63 px a 320, 360 y 1280 px, y contraste;
+  - colores forzados claro y oscuro, movimiento reducido;
+  - los cambios del mensaje de estado de la cabecera con un `MutationObserver`: uno por flecha, sin estados intermedios.
+- **Error de la IA que detectaron los dos, cada uno por su lado:** si el chunk `lazy-network` fallaba una vez (un corte de red, o un despliegue que cambia su hash con la pestaña abierta), `loadNetwork` guardaba para siempre la promesa rechazada. A partir de ahí, todas las peticiones de datos y todos los remotes nuevos colgaban de ella, y «Reintentar» no recuperaba nada hasta recargar. Ningún test lo cubría: los unitarios solo probaban descargas que salían bien. Los dos lo reprodujeron abortando solo la primera descarga del chunk. El arreglo que propuso `a11y-reviewer` (olvidar la promesa para volver a pedirla) lo probó `bundle-reviewer` y no sirve: `/rendimiento` pasa la promesa a `use()`, que recibe una nueva en cada render y pide el chunk unas 3.500 veces en 1,5 s.
+- **Se aplicó:**
+  - Si la descarga falla, `loadNetwork` resuelve sin simulación y sigue devolviendo esa misma promesa: lo que sale a la red sale por el camino de siempre, el control no se pinta y no queda ningún rechazo sin atender. Hay un test con el escenario «Si la simulación de red no se descarga, la app sigue funcionando sin ella», escrito antes del arreglo.
+  - `simulation.ts` ya no importa la clave de `network.ts`. Ese import impedía unir `network.ts` a la entrada y costaba 38 B en el arranque. Un test comprueba que lo que guarda uno lo lee el otro.
+  - El reset del `fieldset` pasa del CSS del shell, que descargan todos, a un `style` en el propio control: −15 B en el CSS inicial y +18 B en `mf-insights`.
+  - Las mediciones de `mf-insights` en `design.md` estaban mal: antes había 9.091 B, no 9.095 B, y faltaba la cifra de después.
+  - La frase que explica los modos se asocia al grupo con `aria-describedby`: quien llega con el tabulador oye qué hace cada opción y que se aplica al momento.
+  - La fila del radio enfocado con el teclado se resalta como las demás filas del design system (`.ic-row:has(:focus-visible)`, +11 B de CSS).
+- **No se aplicó:**
+  - Que la simulación reciba el modo y el `isOnline` del shell en vez de volver a leerlos (−50 B en `lazy-network`, que va sobrado de budget).
+  - Esperar 500 ms antes de anunciar el cambio en la cabecera: un anuncio por flecha confirma que el cambio se aplicó.
+  - `cursor: pointer` en las filas (+8 B de CSS): al CSS del shell le quedan muy pocos bytes, y la fila ya cambia de fondo al pasar el puntero.
+- **Anteriores a este cambio, anotados:**
+  - Con zoom del 200 % a 360 px (180 px CSS), la cabecera se desborda en horizontal con «Sin conexión»; a 320 px cumple.
+  - Con movimiento reducido, la barra de carga se queda fija al 40 % en vez de al 100 %: la regla de `@layer base` pierde frente a la de `@layer components`.
+- **Sin comprobar:** lectores de pantalla reales, WebKit, Firefox y el escalado de texto de Android.

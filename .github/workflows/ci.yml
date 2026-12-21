@@ -66,6 +66,7 @@ jobs:
       # @scenario: El saneador diferido cabe en su budget y no cuenta en el del remote
       # @scenario: El preparador de la predicción cabe en su budget y no cuenta en el inicial del shell
       # @scenario: El SDK de monitorización cabe en su budget y no cuenta en el inicial del shell
+      # @scenario: La simulación de red cabe en su budget y no cuenta en el inicial del shell
       # @scenario: La medición de Web Vitals cabe en su budget y no cuenta en el del remote
       - name: Budgets de tamaño
         run: node scripts/size-report.ts --json reports/size.json

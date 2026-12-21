@@ -1,5 +1,7 @@
 import { Link, useRoute } from '@indicast/shell-api';
+import { useSyncExternalStore } from 'react';
 import { useIsLoading } from './loading';
+import { networkMode, subscribeNetwork } from './network';
 
 /** Secciones de la app (add-insight-pages, D2). */
 const sections = [
@@ -17,12 +19,14 @@ function current(path: string, to: string): 'page' | 'true' | undefined {
 }
 
 /**
- * Cabecera del shell (add-design-system, D10): marca, estado de la red y barra de carga. Debajo,
+ * Cabecera del shell (add-design-system, D10): marca, estado de la red (también el de la red
+ * simulada, add-network-simulation D5) y barra de carga. Debajo,
  * la navegación entre secciones, fuera de la cabecera fija: a 360 px no cabe en ella.
  */
 export function Header() {
   const loading = useIsLoading();
   const { path } = useRoute();
+  const mode = useSyncExternalStore(subscribeNetwork, networkMode);
   return (
     <>
       <header className="ic-header">
@@ -30,7 +34,7 @@ export function Header() {
           INDICAST
         </Link>
         <div className="ic-header__end">
-          <ic-network-status />
+          <ic-network-status simulated={mode === 'normal' ? undefined : mode} />
         </div>
         {loading && <div className="ic-progress" data-active="" role="progressbar" aria-label="Cargando" />}
       </header>

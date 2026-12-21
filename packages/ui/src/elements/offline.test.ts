@@ -152,6 +152,43 @@ describe('ic-network-status', () => {
     expect(status?.hasAttribute('offline')).toBe(false);
   });
 
+  it('El indicador de conexión dice cuándo la red es simulada', () => {
+    document.body.innerHTML = '<ic-network-status></ic-network-status>';
+    defineElements();
+    const status = document.querySelector('ic-network-status');
+
+    status?.setAttribute('simulated', 'slow');
+    expect(status?.textContent).toBe('Red lenta (simulada)');
+    // El icono de sin conexión no sale: la red funciona, solo tarda.
+    expect(status?.hasAttribute('offline')).toBe(false);
+
+    status?.setAttribute('simulated', 'offline');
+    expect(status?.textContent).toBe('Sin conexión (simulada)');
+    expect(status?.hasAttribute('offline')).toBe(true);
+    expect(status?.getAttribute('role')).toBe('status');
+
+    // Si la red de verdad se cae, gana: es lo más grave.
+    online = false;
+    window.dispatchEvent(new Event('offline'));
+    expect(status?.textContent).toBe('Sin conexión');
+
+    online = true;
+    window.dispatchEvent(new Event('online'));
+    status?.removeAttribute('simulated');
+    expect(status?.textContent).toBe('En línea');
+    expect(status?.hasAttribute('offline')).toBe(false);
+  });
+
+  it('los rótulos de la red simulada también se pueden cambiar', () => {
+    document.body.innerHTML =
+      '<ic-network-status simulated="slow" slow-label="Lenta" simulated-offline-label="Fuera"></ic-network-status>';
+    defineElements();
+    const status = document.querySelector('ic-network-status');
+    expect(status?.textContent).toBe('Lenta');
+    status?.setAttribute('simulated', 'offline');
+    expect(status?.textContent).toBe('Fuera');
+  });
+
   it('admite rótulos propios y respeta un rol puesto por quien lo usa', () => {
     online = false;
     document.body.innerHTML = '<ic-network-status role="note" offline-label="Offline"></ic-network-status>';

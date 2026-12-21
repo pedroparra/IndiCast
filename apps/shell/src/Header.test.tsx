@@ -60,6 +60,29 @@ describe('cabecera del shell', () => {
     expect(screen.queryByRole('progressbar')).toBeNull();
   });
 
+  it('el indicador de conexión de la cabecera dice el modo de la red simulada', async () => {
+    sessionStorage.setItem('indicast:red', 'offline');
+    vi.resetModules();
+    const fresh = await import('./Header');
+    const { loadNetwork } = await import('./network');
+    const { container } = render(<fresh.Header />);
+    const status = () => container.querySelector('ic-network-status');
+    expect(status()?.getAttribute('simulated')).toBe('offline');
+
+    const network = await loadNetwork();
+
+    if (!network) throw new Error('La simulación no se ha descargado');
+    act(() => {
+      network.set('slow');
+    });
+    expect(status()?.getAttribute('simulated')).toBe('slow');
+    act(() => {
+      network.set('normal');
+    });
+    expect(status()?.hasAttribute('simulated')).toBe(false);
+    sessionStorage.clear();
+  });
+
   it('La navegación enlaza Catálogo y Rendimiento y marca la página actual', () => {
     vi.stubGlobal('scrollTo', vi.fn());
     window.history.replaceState(null, '', '/');

@@ -488,6 +488,12 @@
     background: var(--ic-accent-soft);
   }
 
+  /* Una fila con un control dentro (un radio) se resalta igual al enfocarlo con el teclado. Regla
+     aparte: un navegador sin :has() descartaría también la de arriba. */
+  .ic-row:has(:focus-visible) {
+    background: var(--ic-accent-soft);
+  }
+
   .ic-row__rank {
     flex: none;
     inline-size: 2.2em;
