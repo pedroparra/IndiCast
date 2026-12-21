@@ -4,6 +4,7 @@ import { createRoot } from 'react-dom/client';
 import { App, loadApp } from './App';
 import { createShellData } from './data';
 import { createMonitor } from './monitoring/monitor';
+import { createShellPlayer } from './player';
 import { createPrediction } from './predict/prediction';
 import { prepareRemote, reportRemoteErrors } from './remotes/RemoteArea';
 import { preparedRoute } from './routes';
@@ -35,9 +36,16 @@ monitor.watch(data);
 // El historial de la predicción se lee al arrancar: las sugerencias salen en el primer render.
 const { prediction, model, store, changed, attach } = createPrediction();
 
+// El audio sigue al cambiar de vista: la barra y los controles del sistema llegan la primera vez
+// que suena un episodio (add-persistent-player, D2).
+const audio = createShellPlayer({
+  load: () => import(/* webpackChunkName: "lazy-player" */ './player/bar'),
+  onError: lost('lazy-player'),
+});
+
 createRoot(root).render(
   <StrictMode>
-    <App data={data} prediction={prediction} />
+    <App data={data} prediction={prediction} audio={audio} />
   </StrictMode>,
 );
 

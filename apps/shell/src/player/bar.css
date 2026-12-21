@@ -1,0 +1,199 @@
+/* La barra del reproductor (add-persistent-player, D3). Llega con su chunk, `lazy-player`: no cuenta
+   en el CSS inicial. Una sola fila de 64 px, menos del 12 % de la ventana, del color de la cabecera. */
+@layer components {
+  .ic-player {
+    position: fixed;
+    inset-inline: 0;
+    inset-block-end: 0;
+    z-index: 10;
+    display: flex;
+    gap: var(--ic-space-2);
+    align-items: center;
+    block-size: var(--ic-row);
+    /* Alineada con la columna de página, como la cabecera (add-desktop-layout, D1). */
+    padding-inline: max(var(--ic-space-2), (100% - var(--ic-page)) / 2 + var(--ic-space-2));
+    color: var(--ic-paper);
+    background: var(--ic-ink);
+    /* Los controles nativos (el de posición) se pintan para fondo oscuro. */
+    color-scheme: dark;
+    container-type: inline-size;
+  }
+
+  .ic-player :focus-visible {
+    outline-color: var(--ic-accent);
+    box-shadow: none;
+  }
+
+  /* Decorativa: en pantallas anchas, el control de posición dice el punto exacto. */
+  .ic-player__progress {
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline: 0;
+    block-size: 2px;
+    background: var(--ic-accent);
+    transform-origin: 0 0;
+  }
+
+  .ic-player__cover {
+    flex: none;
+    border-radius: var(--ic-radius);
+  }
+
+  /* Todo el texto lleva a la página del episodio: 44 px de alto, no solo la línea del título. */
+  .ic-player__text {
+    position: relative;
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    justify-content: center;
+    min-block-size: var(--ic-touch);
+    min-inline-size: 0;
+    line-height: 1.3;
+  }
+
+  .ic-player__title,
+  .ic-player__podcast {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .ic-player__title {
+    font-weight: 600;
+    text-decoration: none;
+  }
+
+  .ic-player__title::after {
+    position: absolute;
+    inset: 0;
+    content: '';
+  }
+
+  .ic-player__title:hover {
+    text-decoration: underline;
+  }
+
+  .ic-player__podcast {
+    font-size: 13px;
+    color: var(--ic-header-muted);
+  }
+
+  /* El control de posición, con el tiempo transcurrido y el total: solo en pantallas anchas. */
+  .ic-player__seek {
+    display: none;
+    flex: 2 1 0;
+    gap: var(--ic-space-2);
+    align-items: center;
+    font: 13px var(--ic-mono);
+    font-variant-numeric: tabular-nums;
+    color: var(--ic-header-muted);
+  }
+
+  /* Nativo: teclado, puntero y lector de pantalla tal cual. 44 px de alto para pulsarlo bien. */
+  .ic-player__seek input {
+    flex: 1;
+    min-inline-size: 0;
+    block-size: var(--ic-touch);
+    margin: 0;
+    accent-color: var(--ic-accent);
+    cursor: pointer;
+  }
+
+  .ic-player__button {
+    display: inline-flex;
+    flex: none;
+    gap: 2px;
+    align-items: center;
+    justify-content: center;
+    inline-size: var(--ic-touch);
+    block-size: var(--ic-touch);
+    padding: 0;
+    font: 600 13px var(--ic-mono);
+    color: inherit;
+    background: none;
+    border: 0;
+    border-radius: 50%;
+    cursor: pointer;
+  }
+
+  .ic-player__button:hover {
+    background: rgb(255 255 255 / 0.14);
+  }
+
+  /* Las flechas no se leen: el nombre del botón ya dice hacia dónde. */
+  .ic-player__back::before {
+    content: '↺' / '';
+  }
+
+  .ic-player__forward::after {
+    content: '↻' / '';
+  }
+
+  .ic-player__toggle {
+    color: var(--ic-ink);
+    background: var(--ic-paper);
+  }
+
+  .ic-player__toggle:hover {
+    background: var(--ic-accent);
+  }
+
+  /* A 360 px, la portada, el título y retroceder (con teclado, no hay otra forma de volver atrás)
+     antes que avanzar, que sigue en los controles del sistema. Sin `url()` ni `@import`: este CSS
+     llega como texto, sin css-loader. */
+  @container (inline-size < 30rem) {
+    .ic-player__forward {
+      display: none;
+    }
+  }
+
+  @container (inline-size >= 48rem) {
+    .ic-player__seek {
+      display: flex;
+    }
+
+    .ic-player__progress {
+      display: none;
+    }
+  }
+
+  /* No tapa el final de la vista ni lo que tenga el foco (WCAG 2.4.11). */
+  main:has(~ .ic-player) {
+    padding-block-end: var(--ic-row);
+  }
+
+  html:has(.ic-player) {
+    scroll-padding-block-end: calc(var(--ic-row) + var(--ic-space-2));
+  }
+
+  /* En una pantalla baja (el móvil en horizontal, mucho zoom), fija taparía media pantalla
+     (WCAG 1.4.10): va al final de la página. */
+  @media (height <= 25rem) {
+    /* `relative` y no `static`: la línea de progreso se sitúa respecto a la barra. */
+    .ic-player {
+      position: relative;
+    }
+
+    main:has(~ .ic-player) {
+      padding-block-end: 0;
+    }
+
+    html:has(.ic-player) {
+      scroll-padding-block-end: 0;
+    }
+  }
+
+  @media (forced-colors: active) {
+    .ic-player {
+      border-block-start: 1px solid;
+    }
+
+    .ic-player__progress {
+      background: Highlight;
+    }
+
+    .ic-player__toggle {
+      border: 1px solid;
+    }
+  }
+}

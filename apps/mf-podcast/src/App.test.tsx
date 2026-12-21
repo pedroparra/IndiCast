@@ -8,9 +8,17 @@ import {
   manyPodcasts,
   type FakePodcast,
 } from '@indicast/podcasts/testing';
-import { DataContext, MfeScope, RouteContext, ShellContext } from '@indicast/shell-api';
+import {
+  DataContext,
+  MfeScope,
+  PlayerContext,
+  RouteContext,
+  ShellContext,
+  type Player,
+  type Track,
+} from '@indicast/shell-api';
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import PodcastApp, { queries } from './App';
 
 const top = manyPodcasts(5);
@@ -43,11 +51,13 @@ interface Options {
   storage?: Storage | null;
   /** Consulta de la URL, p. ej. `?sort=duration-desc`. */
   search?: string;
+  /** El reproductor del shell; sin él, la vista pinta su propio `<audio>`. */
+  player?: Player | null;
 }
 
 function renderPodcast(
   params: Record<string, string>,
-  { fetch = itunes, storage = null, search = '' }: Options = {},
+  { fetch = itunes, storage = null, search = '', player = null }: Options = {},
 ) {
   const requests: string[] = [];
   const data = createDataClient({
@@ -73,11 +83,13 @@ function renderPodcast(
     return (
       <ShellContext value={{ appName: 'IndiCast' }}>
         <DataContext value={data}>
-          <MfeScope name="mf-podcast">
-            <RouteContext value={route}>
-              <PodcastApp />
-            </RouteContext>
-          </MfeScope>
+          <PlayerContext value={player}>
+            <MfeScope name="mf-podcast">
+              <RouteContext value={route}>
+                <PodcastApp />
+              </RouteContext>
+            </MfeScope>
+          </PlayerContext>
         </DataContext>
       </ShellContext>
     );
@@ -223,7 +235,7 @@ describe('detalle de episodio', () => {
     expect(within(head).getByText('Hrishikesh Hirway')).toBeDefined();
   });
 
-  it('el reproductor es nativo, con controles y sin precarga', async () => {
+  it('sin el reproductor del shell, el reproductor es nativo, con controles y sin precarga', async () => {
     renderPodcast({ podcastId: songExploder.id, episodeId: '9000001' });
     await screen.findByRole('heading', { level: 1, name: 'Episodio 2' });
 
@@ -231,6 +243,82 @@ describe('detalle de episodio', () => {
     expect(audio?.getAttribute('src')).toBe(fakeAudio('9000001'));
     expect(audio?.hasAttribute('controls')).toBe(true);
     expect(audio?.getAttribute('preload')).toBe('none');
+  });
+
+  /** Un reproductor del shell falso: un episodio que suena o no, y si su audio ha fallado. */
+  function shellPlayer() {
+    const listeners = new Set<() => void>();
+    let current: string | null = null;
+    let paused = true;
+    let broken = false;
+    const changed = () => {
+      act(() => {
+        for (const listener of listeners) listener();
+      });
+    };
+    const player: Player = {
+      play: vi.fn((track: Track) => {
+        current = track.src;
+        paused = false;
+        changed();
+      }),
+      pause: vi.fn(() => {
+        paused = true;
+        changed();
+      }),
+      state: (src) => (src !== current ? 'idle' : paused ? 'paused' : 'playing'),
+      failed: (src) => broken && src === current,
+      visit: () => () => undefined,
+      subscribe: (listener) => {
+        listeners.add(listener);
+        return () => listeners.delete(listener);
+      },
+    };
+    const fail = () => {
+      broken = true;
+      changed();
+    };
+    return { player, fail };
+  }
+
+  it('con el reproductor del shell, el episodio solo tiene el botón para reproducirlo', async () => {
+    const { player } = shellPlayer();
+    renderPodcast({ podcastId: songExploder.id, episodeId: '9000001' }, { player });
+    await screen.findByRole('heading', { level: 1, name: 'Episodio 2' });
+
+    // Ni reproductor nativo ni audio descargado: el reproductor es la barra del shell.
+    expect(document.querySelector('audio')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Reproducir' }));
+    const [track] = vi.mocked(player.play).mock.calls[0] ?? [];
+    expect(track).toMatchObject({
+      src: fakeAudio('9000001'),
+      title: 'Episodio 2',
+      podcast: 'Song Exploder',
+      path: `/podcast/${songExploder.id}/episode/9000001`,
+    });
+    expect(track?.cover).toMatch(/\/80x80bb\.webp$/);
+    expect(track?.artwork).toMatch(/\/512x512bb\.webp$/);
+
+    // Si es el que suena, el botón lo pausa.
+    fireEvent.click(screen.getByRole('button', { name: 'Pausar' }));
+    expect(player.pause).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole('button', { name: 'Reproducir' })).toBeDefined();
+  });
+
+  it('con el reproductor del shell, si su audio no carga se dice junto al botón', async () => {
+    const { player, fail } = shellPlayer();
+    renderPodcast({ podcastId: songExploder.id, episodeId: '9000001' }, { player });
+    await screen.findByRole('heading', { level: 1, name: 'Episodio 2' });
+    const button = screen.getByRole('button', { name: 'Reproducir' });
+    fireEvent.click(button);
+    expect(screen.queryByRole('alert')).toBeNull();
+
+    fail();
+    const alert = screen.getByRole('alert');
+    expect(
+      within(alert).getByRole('link', { name: 'Abrir el audio en otra pestaña' }).getAttribute('href'),
+    ).toBe(fakeAudio('9000001'));
+    expect(button.compareDocumentPosition(alert) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   it('Si el audio no se puede cargar, se dice y se ofrece abrirlo en otra pestaña', async () => {

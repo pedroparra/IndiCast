@@ -228,9 +228,11 @@ test.describe('detalle', () => {
 
   test('El reproductor no descarga audio hasta que se pulsa reproducir', async ({ page }) => {
     await page.goto(`${podcastUrl}/episode/${plainText.id}`);
-    const audio = page.locator('audio');
-    await expect(audio).toHaveAttribute('controls', '');
-    await expect(audio).toHaveAttribute('preload', 'none');
+    const play = page.getByRole('main').getByRole('button', { name: 'Reproducir' });
+    await expect(play).toBeVisible();
+    expect((await play.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+    // Sin reproductor nativo debajo del título: el reproductor es la barra del shell.
+    await expect(page.locator('main audio')).toHaveCount(0);
     await page.waitForLoadState('networkidle');
 
     expect(itunes.audio).toEqual([]);
@@ -240,19 +242,17 @@ test.describe('detalle', () => {
     // El mismo error que da un bloqueador de anuncios. La última ruta registrada manda.
     await page.route('https://audio.example/**', (route) => route.abort('blockedbyclient'));
     await page.goto(`${podcastUrl}/episode/${plainText.id}`);
-    const audio = page.locator('audio');
-    await expect(audio).toBeVisible();
+    const play = page.getByRole('main').getByRole('button', { name: 'Reproducir' });
+    await expect(play).toBeVisible();
     await expect(page.getByRole('alert')).toHaveCount(0);
 
-    const box = await audio.boundingBox();
-    if (!box) throw new Error('El reproductor no tiene caja');
-    await page.mouse.click(box.x + 18, box.y + box.height / 2); // el botón de reproducir
+    await play.click();
 
-    const alert = page.getByRole('alert');
+    const alert = page.getByRole('main').getByRole('alert');
     await expect(alert).toContainText('No se ha podido cargar el audio.');
     await expect(alert.getByRole('link', { name: 'Abrir el audio en otra pestaña' })).toHaveAttribute(
       'href',
-      (await audio.getAttribute('src')) ?? '',
+      (await page.evaluate(() => document.querySelector('audio')?.getAttribute('src'))) ?? '',
     );
   });
 

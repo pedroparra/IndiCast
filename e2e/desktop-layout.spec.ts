@@ -155,7 +155,7 @@ test('Ninguna vista hace scroll horizontal entre 320 y 1920 px', async ({ page }
       'episodio',
       async (p) => {
         await p.goto(`/podcast/${podcast.id}/episode/${episode.id}`);
-        await expect(p.locator('audio')).toBeVisible();
+        await expect(p.getByRole('main').getByRole('button', { name: 'Reproducir' })).toBeVisible();
       },
     ],
     ['rendimiento', openPerformance],

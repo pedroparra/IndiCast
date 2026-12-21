@@ -13,10 +13,12 @@ import {
   focusViewTitle,
   Link,
   navigate,
+  useEpisodePlayer,
   useQuery,
   useRoute,
   ViewTitle,
   type QueryResult,
+  type Track,
 } from '@indicast/shell-api';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { hasMarkup, sanitizeInto } from './sanitize';
@@ -85,7 +87,7 @@ export default function PodcastApp() {
             {episodeId === undefined ? (
               <Episodes podcast={podcast} episodes={data.episodes} result={detail} />
             ) : episode ? (
-              <EpisodeView episode={episode} result={detail} />
+              <EpisodeView podcast={podcast} episode={episode} result={detail} />
             ) : (
               <NotFound
                 title="Episodio no encontrado"
@@ -258,7 +260,15 @@ function Episodes({
   );
 }
 
-function EpisodeView({ episode, result }: { episode: Episode; result: QueryResult<unknown> }) {
+function EpisodeView({
+  podcast,
+  episode,
+  result,
+}: {
+  podcast: Podcast;
+  episode: Episode;
+  result: QueryResult<unknown>;
+}) {
   return (
     <section className="ic-panel ic-podcast__main ic-episode">
       <ViewTitle>{episode.title}</ViewTitle>
@@ -274,36 +284,64 @@ function EpisodeView({ episode, result }: { episode: Episode; result: QueryResul
         </span>
         <Freshness result={result} />
       </p>
-      <EpisodeAudio src={episode.audioUrl} title={episode.title} />
+      <EpisodeAudio
+        track={{
+          src: episode.audioUrl,
+          title: episode.title,
+          podcast: podcast.name,
+          cover: coverUrl(podcast.cover, 80),
+          artwork: coverUrl(podcast.cover, 512),
+          path: episodePath(podcast.id, episode.id),
+        }}
+      />
       <Description text={episode.description} />
     </section>
   );
 }
 
 /**
- * Arriba, a mano sin hacer scroll. Sin preload: en una red lenta o inestable no se descarga audio
- * hasta pulsar reproducir (add-podcast-views, D8). Si no carga (un bloqueador, la red, un formato
- * raro), lo dice y ofrece abrirlo como página, donde las reglas de terceros no se aplican
- * (add-audio-fallback). Guardar la URL que falló, y no un booleano, borra el aviso al cambiar de
- * episodio. El foco no se mueve y el fallo no va a Sentry: no es un error de la app.
+ * Arriba, a mano sin hacer scroll. Con el reproductor del shell, solo un botón: el reproductor es la
+ * barra del shell, que sigue sonando al salir de la página (add-persistent-player, D2). Sin él (otro
+ * host, o el remote suelto), un `<audio>` nativo. En los dos casos no se descarga audio hasta pulsar
+ * reproducir (add-podcast-views, D8).
+ *
+ * Si no carga (un bloqueador, la red, un formato raro), lo dice y ofrece abrirlo como página, donde
+ * las reglas de terceros no se aplican (add-audio-fallback). Guardar la URL que falló, y no un
+ * booleano, borra el aviso al cambiar de episodio. El foco no se mueve y el fallo no va a Sentry: no
+ * es un error de la app.
  */
-function EpisodeAudio({ src, title }: { src: string; title: string }) {
+function EpisodeAudio({ track }: { track: Track }) {
+  const { src, title } = track;
+  const shell = useEpisodePlayer(track);
   const [failedSrc, setFailedSrc] = useState<string | null>(null);
+  // Mientras carga, ya «Pausar»: la barra dice que está cargando.
+  const playing = shell?.state === 'playing' || shell?.state === 'loading';
   return (
     <>
-      <audio
-        className="ic-audio"
-        controls
-        preload="none"
-        src={src}
-        aria-label={`Audio de ${title}`}
-        onError={() => {
-          setFailedSrc(src);
-        }}
-      >
-        <a href={src}>Descargar el audio</a>
-      </audio>
-      {failedSrc === src && (
+      <div className="ic-audio">
+        {shell ? (
+          <button type="button" className="ic-button ic-button--primary" onClick={shell.toggle}>
+            <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+              <path d={playing ? 'M6 5h4v14H6zm8 0h4v14h-4z' : 'M8 5v14l11-7z'} fill="currentColor" />
+            </svg>
+            {playing ? 'Pausar' : 'Reproducir'}
+          </button>
+        ) : (
+          <audio
+            controls
+            preload="none"
+            style={{ display: 'block', inlineSize: '100%' }}
+            src={src}
+            aria-label={`Audio de ${title}`}
+            onError={() => {
+              setFailedSrc(src);
+            }}
+          >
+            <a href={src}>Descargar el audio</a>
+          </audio>
+        )}
+      </div>
+      {(shell ? shell.failed : failedSrc === src) && (
         <div className="ic-alert ic-alert--danger ic-audio__failure" role="alert">
           <p>No se ha podido cargar el audio. Puede que un bloqueador de anuncios o la red lo impidan.</p>
           <a className="ic-button" href={src} target="_blank" rel="noopener noreferrer">

@@ -24,6 +24,12 @@
     "gzip": true
   },
   {
+    "name": "shell · reproductor (diferido, con sus estilos)",
+    "path": "apps/shell/dist/static/js/async/lazy-player.*.js",
+    "limit": "3 KB",
+    "gzip": true
+  },
+  {
     "name": "shell · monitorización (diferido)",
     "path": "apps/shell/dist/static/js/async/lazy-monitoring.*.js",
     "limit": "20 KB",

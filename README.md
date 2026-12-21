@@ -5,7 +5,8 @@ La prueba técnica «Podcaster»: el top 100 de podcasts de iTunes, el detalle d
 Qué hace la app:
 
 - **[Catálogo](#vistas)**: el top 100 con un filtro inmediato por título y autor, que no distingue mayúsculas ni tildes y se guarda en la URL.
-- **[Detalle de podcast y de episodio](#vistas)**: la tabla de episodios, ordenable por fecha y duración, y cada episodio con su reproductor nativo y su descripción saneada.
+- **[Detalle de podcast y de episodio](#vistas)**: la tabla de episodios, ordenable por fecha y duración, y cada episodio con su botón «Reproducir» y su descripción saneada.
+- **[Un reproductor que no se corta](#vistas)**: el episodio sigue sonando mientras se busca otro, con una barra abajo en todas las vistas y los controles del sistema (pantalla de bloqueo, auriculares).
 - **[Con mala conexión o sin ella](#capa-de-datos)**: lo descargado se guarda 24 h en el dispositivo, se muestra sin red con un aviso y se refresca al volver la conexión.
 - **[Predicción de búsquedas](#predicción-de-búsquedas)**: la app aprende en el dispositivo qué se consulta y prepara el detalle probable antes de que se abra, sin multiplicar la carga del backend.
 - **[Monitorización de errores](#monitorización-de-errores)**: Sentry solo se descarga cuando hay un error que enviar, y cada evento dice qué microfrontend falló.
@@ -28,7 +29,7 @@ El mismo código en escritorio y en el móvil: cada vista se adapta al ancho que
     <td width="50%"><img src="docs/capturas/escritorio-podcast.webp" alt="Detalle de un podcast en escritorio: el enlace «Volver al catálogo» arriba, barra lateral con portada y descripción, y la tabla de episodios con fecha y duración."></td>
   </tr>
   <tr>
-    <td><img src="docs/capturas/escritorio-episodio.webp" alt="Detalle de un episodio en escritorio: el enlace «Volver al podcast» arriba, título, fecha y duración, el reproductor de audio y la descripción."></td>
+    <td><img src="docs/capturas/escritorio-episodio.webp" alt="Detalle de un episodio en escritorio: el enlace «Volver al podcast» arriba, título, fecha y duración, el botón «Pausar» y la descripción; abajo, la barra del reproductor con la portada, el título, el control de posición y sus botones."></td>
     <td><img src="docs/capturas/escritorio-rendimiento.webp" alt="Página de rendimiento en escritorio: cuatro respuestas de dos en dos, cada una con una cifra grande (¿Va rápida?, ¿Cuánto pesa?, ¿Cuánto usa internet? y ¿Acierta la predicción?), el bloque «Probar la app» con la red de la pestaña (Normal, Lenta y Sin conexión) y los botones «Borrar datos guardados» y «Borrar historial», la lista «Qué hace la app para ir rápida» y el desplegable «Detalle técnico», cerrado."></td>
   </tr>
 </table>
@@ -37,7 +38,7 @@ El mismo código en escritorio y en el móvil: cada vista se adapta al ancho que
   <tr>
     <td width="25%"><img src="docs/capturas/movil-catalogo.webp" alt="Catálogo en el móvil, en una sola columna."></td>
     <td width="25%"><img src="docs/capturas/movil-podcast.webp" alt="Detalle de un podcast en el móvil: el enlace «Volver al catálogo», la cabecera del podcast y la tabla de episodios debajo."></td>
-    <td width="25%"><img src="docs/capturas/movil-episodio.webp" alt="Detalle de un episodio en el móvil: el enlace «Volver al podcast», la cabecera del podcast, el título y el reproductor."></td>
+    <td width="25%"><img src="docs/capturas/movil-episodio.webp" alt="Detalle de un episodio en el móvil: el enlace «Volver al podcast», la cabecera del podcast, el título y el botón «Pausar»; abajo, la barra del reproductor con la portada, el título y sus botones."></td>
     <td width="25%"><img src="docs/capturas/movil-rendimiento.webp" alt="Página de rendimiento en el móvil: las respuestas una debajo de otra, con su cifra grande y una frase que la explica."></td>
   </tr>
 </table>
@@ -64,6 +65,8 @@ Cambios aplicados:
 - [`simplify-performance-page`](openspec/changes/archive/2026-12-21-simplify-performance-page/): `/rendimiento` para quien no es técnico. Cuatro preguntas respondidas con una cifra y una frase, lo que hace la app para ir rápida en lenguaje llano y las tablas de siempre en un desplegable «Detalle técnico».
 
 - [`add-audio-fallback`](openspec/changes/archive/2026-12-21-add-audio-fallback/): si el audio de un episodio no carga (un bloqueador de anuncios, la red), la vista lo dice junto al reproductor y ofrece abrirlo en otra pestaña, en vez de dejar un botón gris que no responde. +150 B en `mf-podcast`.
+
+- [`add-persistent-player`](openspec/changes/archive/2026-12-21-add-persistent-player/): el audio sigue sonando al cambiar de vista. La página del episodio solo tiene un botón «Reproducir», y el reproductor es una barra de una fila abajo, en todas las vistas. Los controles del sistema muestran el episodio. El shell inicial crece 672 B; la barra y sus estilos van en un chunk diferido de 2,7 KB que se descarga la primera vez que suena algo ([detalle](#vistas)).
 
 Cómo se aprueba cada cambio está explicado en [`docs/IA.md`](docs/IA.md#cómo-se-trabaja).
 
@@ -223,6 +226,8 @@ Abre <http://localhost:3000>. El shell (puerto 3000) carga cada remote desde su 
 pnpm preview   # compila el shell y los remotes y sirve los builds en los mismos puertos
 ```
 
+Para abrirla desde un móvil en la misma red, sírvela abierta a la red local con `pnpm preview -- --host 0.0.0.0` y abre la dirección «Network» que muestra el shell (por ejemplo, `http://192.168.1.25:3000`). El shell pide cada remote al mismo equipo desde el que se abrió (`apps/shell/public/remotes.config.js`).
+
 ### Diez cosas que probar
 
 1. **Un remote caído no tumba el shell.** Arranca solo el shell (`pnpm --filter @indicast/shell dev`): verás la cabecera y, en el área del remote, el aviso con «Reintentar». Arranca el catálogo en otra terminal (`pnpm --filter @indicast/mf-catalog dev`) y pulsa «Reintentar»: aparece sin recargar la página.
@@ -242,7 +247,8 @@ Tres rutas sin `#`, cada una a su remote: `/` (catálogo, `mf-catalog`), `/podca
 
 - **Catálogo.** Los 100 podcasts con portada, título y autor, y un filtro inmediato por título y autor que no distingue mayúsculas ni tildes y anuncia el número de resultados sin mover el foco. El filtro vive en la URL: al volver de un detalle sigue ahí. Una ráfaga de teclas terminada en Intro (un dispositivo que teclea un código de golpe) también filtra, y veinte seguidas no lo bloquean: la URL se actualiza al dejar de escribir, porque Chromium ignora la History API tras unas 200 llamadas en 10 s. Pulsa «/» para ir al buscador.
 - **Detalle de podcast.** Barra lateral con portada, título, autor y descripción, y la tabla de episodios con fecha y duración, ordenable. El orden va en la URL: al volver de un episodio, la tabla sigue ordenada.
-- **Detalle de episodio.** La misma barra lateral, que enlaza al podcast, la descripción y un reproductor nativo que no descarga audio hasta que se pulsa reproducir.
+- **Detalle de episodio.** La misma barra lateral, que enlaza al podcast, la descripción y un botón «Reproducir», que pasa a «Pausar» si ese episodio es el que suena. No se descarga audio hasta pulsarlo.
+- **Reproductor.** Al pulsar «Reproducir» aparece abajo una barra de 64 px, menos del 12 % de la pantalla. Se queda en todas las vistas, y el audio sigue sonando al buscar otro episodio u otro podcast: el `<audio>` es del shell, no de la vista, así que no se desmonta con ella. Tiene el título, que lleva a su episodio, el podcast, retroceder 15 s, reproducir o pausar, avanzar 30 s y cerrar. Donde cabe, también la portada y un control de posición nativo (`<input type="range">`) que dice el punto en palabras («12 minutos y 3 segundos de 1 hora»). Reproducir otro episodio para el anterior. La pantalla de bloqueo, las notificaciones y los auriculares muestran el episodio y lo controlan (Media Session API). Mientras el audio carga, la barra lo dice, también al lector de pantalla. En el móvil caben la portada, retroceder, reproducir y cerrar; avanzar, desde 480 px. La barra llega en un chunk aparte (2,7 KB con sus estilos) la primera vez que suena algo; si no llega, el audio se para al salir del episodio, para que nunca suene sin controles.
 - **Volver.** Cada detalle empieza con un enlace para volver: «Volver al catálogo» en el podcast y «Volver al podcast» en el episodio. Si se llegó desde allí, vuelve por el historial y la vista aparece como se dejó: el filtro, el orden, el scroll y el foco en lo que se abrió. Si se entró por la URL, lleva al destino sin salir de la app, y el Atrás del navegador devuelve a donde se entró. Está también mientras carga el detalle o si no se puede cargar. Sigue siendo un enlace: con Ctrl o ⌘ se abre en otra pestaña. Cuesta 47 B en el shell.
 
 En escritorio, el contenido ocupa una columna centrada de 72rem como máximo, y la cabecera y la navegación se alinean con ella. Cada vista se adapta al ancho de su área con container queries, no al del viewport: si mañana una vista aparece en un panel lateral, se adapta a ese panel.

@@ -6,6 +6,7 @@
 export type { DataError, Query, QueryState } from '@indicast/data';
 export { DataContext, MfeScope, useQuery, type QueryResult } from './data';
 export { PredictionContext, useAnticipate, useFrequent, type Prediction } from './prediction';
+export { PlayerContext, useEpisodePlayer, type Playback, type Player, type Track } from './player';
 export {
   focusViewTitle,
   Link,

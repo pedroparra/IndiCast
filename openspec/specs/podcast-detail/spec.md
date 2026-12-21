@@ -37,7 +37,7 @@ El orden elegido en la tabla SHALL conservarse al volver de un episodio, y unos 
 - **THEN** ningún título de episodio queda cortado: los largos ocupan varias líneas y la página no hace scroll horizontal
 
 ### Requirement: Detalle de episodio
-El detalle de un episodio SHALL mostrar la misma barra lateral, cuya portada, título y autor enlazan al detalle del podcast, y una sección principal con el título del episodio, un reproductor de audio nativo y su descripción. El reproductor SHALL NOT descargar audio hasta que se pulse reproducir. Si el audio no se puede cargar, la vista SHALL decirlo junto al reproductor, en un aviso que se anuncie, y SHALL ofrecer un enlace para abrir el audio en otra pestaña.
+El detalle de un episodio SHALL mostrar la misma barra lateral, cuya portada, título y autor enlazan al detalle del podcast, y una sección principal con el título del episodio, un botón para reproducirlo y su descripción. No SHALL descargarse audio hasta pulsarlo. Si el audio no carga, la vista SHALL decirlo junto al botón en un aviso que se anuncie y SHALL ofrecer abrirlo en otra pestaña.
 
 #### Scenario: La barra lateral del episodio enlaza al detalle del podcast
 - **WHEN** se pulsa el título del podcast en la barra lateral de un episodio
@@ -45,7 +45,7 @@ El detalle de un episodio SHALL mostrar la misma barra lateral, cuya portada, t�
 
 #### Scenario: El reproductor no descarga audio hasta que se pulsa reproducir
 - **WHEN** se abre el detalle de un episodio
-- **THEN** se muestra un reproductor de audio nativo con controles y no se descarga audio
+- **THEN** se muestra el botón «Reproducir», de al menos 44 px, sin un reproductor nativo debajo del título, y no se descarga audio
 
 #### Scenario: Un episodio que no existe se explica
 - **WHEN** se abre el detalle de un episodio que no está entre los episodios del podcast
@@ -53,7 +53,7 @@ El detalle de un episodio SHALL mostrar la misma barra lateral, cuya portada, t�
 
 #### Scenario: Si el audio no se puede cargar, se dice y se ofrece abrirlo en otra pestaña
 - **WHEN** se pulsa reproducir y el navegador no puede cargar el audio (bloqueado, sin red o con un formato que no admite)
-- **THEN** junto al reproductor aparece un aviso que se anuncia y que dice que no se ha podido cargar, con un enlace a la URL del audio que se abre en otra pestaña, y al pasar a otro episodio el aviso desaparece
+- **THEN** junto al botón de reproducir aparece un aviso que se anuncia y que dice que no se ha podido cargar, con un enlace a la URL del audio que se abre en otra pestaña, y al pasar a otro episodio el aviso desaparece
 
 ### Requirement: Descripción en HTML saneado
 La descripción de un episodio SHALL interpretar su HTML de formato (párrafos, saltos de línea, énfasis, listas y enlaces). Ningún script, manejador de eventos, estilo ni enlace `javascript:` de la descripción SHALL llegar a la página. Una descripción en texto plano SHALL conservar sus saltos de línea.

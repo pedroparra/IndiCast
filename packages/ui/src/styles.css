@@ -961,10 +961,12 @@
     border-radius: var(--ic-radius);
   }
 
+  /* El botón «Reproducir» del episodio (add-persistent-player, D2). */
   .ic-skeleton[aria-busy='true'] .ic-bone--player {
-    block-size: 54px;
+    inline-size: 9rem;
+    block-size: var(--ic-touch);
     margin-block-start: var(--ic-space-4);
-    border-radius: 27px;
+    border-radius: var(--ic-radius-lg);
   }
 
   /* El brillo, solo sin la preferencia de movimiento reducido; sin él, el tono plano. Dos pasadas y

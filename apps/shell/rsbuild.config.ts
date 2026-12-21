@@ -44,6 +44,14 @@ export default defineConfig({
     overrideBrowserslist: ['baseline widely available'],
   },
   tools: {
+    // `?inline` (la barra del reproductor, add-persistent-player, D3) sin css-loader: Lightning CSS
+    // sigue minificando y el chunk recibe el texto tal cual, sin el runtime de css-loader (409 B gzip
+    // medidos). A cambio, ese CSS no resuelve `url()` ni `@import`: no los uses en él.
+    bundlerChain: (chain, { CHAIN_ID }) => {
+      const inline = chain.module.rule(CHAIN_ID.RULE.CSS).oneOf(CHAIN_ID.ONE_OF.CSS_INLINE);
+      inline.uses.delete(CHAIN_ID.USE.CSS);
+      inline.type('asset/source');
+    },
     rspack: (_config, { appendPlugins, isDev, rspack }) => {
       appendPlugins([
         new rspack.sharing.ProvideSharedPlugin({ provides: hostProvides({ dev: isDev }) }),

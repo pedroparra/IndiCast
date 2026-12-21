@@ -1,13 +1,16 @@
 import type { DataClient } from '@indicast/data';
 import {
   DataContext,
+  PlayerContext,
   PredictionContext,
   ShellContext,
   type Prediction,
   type ShellInfo,
 } from '@indicast/shell-api';
+import { Suspense, use, useSyncExternalStore } from 'react';
 import { Header } from './Header';
 import { loadNetwork, through } from './network';
+import type { LoadBar, ShellPlayer } from './player';
 import { loadRemote } from './remotes/loader';
 import { RoutedArea } from './routes';
 
@@ -25,17 +28,51 @@ export const loadApp = (remote: string) =>
     ? (void loadNetwork(), loadRemote(remote, './App'))
     : through(() => loadRemote(remote, './App'));
 
-export function App({ data, prediction }: { data: DataClient; prediction: Prediction }) {
+/** El reproductor del shell y lo que descarga su barra (add-persistent-player). */
+export interface Audio {
+  readonly player: ShellPlayer;
+  readonly loadBar: LoadBar;
+}
+
+export function App({
+  data,
+  prediction,
+  audio,
+}: {
+  data: DataClient;
+  prediction: Prediction;
+  audio?: Audio;
+}) {
   return (
     <ShellContext value={shell}>
       <DataContext value={data}>
         <PredictionContext value={prediction}>
-          <Header />
-          <main>
-            <RoutedArea load={loadApp} />
-          </main>
+          <PlayerContext value={audio?.player ?? null}>
+            <Header />
+            <main>
+              <RoutedArea load={loadApp} />
+            </main>
+            {/* Después de <main>: sus estilos le reservan abajo el alto de la barra. */}
+            {audio && <PlayerBar audio={audio} />}
+          </PlayerContext>
         </PredictionContext>
       </DataContext>
     </ShellContext>
   );
+}
+
+/** La barra, en todas las vistas, desde que suena un episodio; su código llega con `lazy-player`. */
+function PlayerBar({ audio }: { audio: Audio }) {
+  const now = useSyncExternalStore(audio.player.subscribe, audio.player.snapshot);
+  if (!now) return null;
+  return (
+    <Suspense fallback={null}>
+      <LoadedBar audio={audio} />
+    </Suspense>
+  );
+}
+
+function LoadedBar({ audio }: { audio: Audio }) {
+  const module = use(audio.loadBar());
+  return module ? <module.Bar player={audio.player} /> : null;
 }

@@ -397,3 +397,32 @@ Los dos, porque el cambio toca el CSS del shell, que va justo de budget, y los e
   - El mensaje, en su propio párrafo bajo el botón y con su línea reservada.
 - **No se aplicó:** pedir confirmación antes de borrar. Lo que se borra es caché e historial locales, que la app recupera al usarla, y una confirmación añadiría un paso a una herramienta de prueba.
 - **Sin comprobar:** lectores de pantalla reales (si los 100 ms bastan en todos), WebKit, Firefox, zoom y un teclado físico real.
+
+### `a11y-reviewer`, `bundle-reviewer` y los E2E sobre `add-persistent-player` (2026-12-21)
+
+- **Veredicto:** aprobado con cambios por los dos revisores.
+- **Lo que comprobaron:**
+  - `a11y-reviewer`: con Playwright sobre el build de producción y un episodio real de iTunes, el orden del tabulador en la barra, el foco, el contraste del botón blanco y de su hover amarillo, el árbol de accesibilidad y lo que dice el control de posición.
+  - `bundle-reviewer`: el coste en el inicial del shell y en `lazy-player`, quitando código del build minificado y con builds reales en el scratchpad.
+- **Errores de la IA que detectó un test:**
+  - Con las flechas, el control de posición volvía a su valor anterior en cada pulsación. React restaura un input controlado al acabar el evento, y el navegador avisa del salto más tarde. Lo detectó el E2E «Saltar a otro punto del episodio desde la barra», que llegó a 2 s en vez de a 10.
+  - La media query de las pantallas bajas usaba `max-block-size`, que solo existe en las container queries: no hacía nada. Lo detectó el E2E de la barra con el móvil en horizontal.
+- **Errores de la IA que detectó `a11y-reviewer`:**
+  - A 360 px, para dejar sitio a la portada, se había ocultado «Retroceder 15 segundos». Sin control de posición en el móvil, con un teclado físico no quedaba forma de volver atrás.
+  - Al pulsar reproducir, los botones decían «Pausar» y la barra mostraba el podcast mientras el audio aún no había empezado: en una red lenta parecía que sonaba. Si el audio fallaba desde otra vista, nadie lo anunciaba.
+  - Con el foco en el control de posición, su texto cambiaba cada segundo mientras sonaba: un lector de pantalla hablaría sin parar.
+  - En una pantalla baja (el móvil en horizontal o con mucho zoom), la cabecera y la barra fijas tapaban hasta dos tercios de la pantalla.
+  - Al cerrar la barra, el foco iba al título de la vista y la página saltaba arriba del todo.
+  - Con una duración desconocida (`Infinity`), los tiempos habrían salido como «Infinity:NaN:NaN».
+- **Errores de la IA que detectó `bundle-reviewer`:** `?inline` pasaba por css-loader y metía su runtime en `lazy-player` para devolver un texto: 409 B gzip de 2.897.
+- **Se aplicó:**
+  - A 360 px, la portada (la persona la pidió) y retroceder; avanzar queda en los controles del sistema y desde 480 px.
+  - Un estado «cargando» hasta que el audio suena: la barra lo dice y lo anuncia en una región de estado que existe desde el principio, igual que el fallo.
+  - Con el foco, el control de posición solo cambia al moverlo.
+  - En una pantalla baja, la barra deja de estar fija.
+  - Al cerrar, el foco vuelve a donde estaba.
+  - Sin duración, el control se desactiva.
+  - El botón de la barra se describe con el título del episodio.
+  - `?inline` como `asset/source` tras Lightning CSS.
+- **No se aplicó:** ocultar la portada en el móvil, la corrección que proponía `a11y-reviewer` para el primer punto. La persona la había pedido; se ocultó avanzar en su lugar.
+- **Sin comprobar:** lectores de pantalla reales (lo que se anuncia al cargar y en el control de posición), WebKit, Firefox y la pantalla de bloqueo de un móvil de verdad.
