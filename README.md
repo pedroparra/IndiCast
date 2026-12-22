@@ -1,6 +1,6 @@
 # IndiCast
 
-La prueba técnica «Podcaster»: el top 100 de podcasts de iTunes, el detalle de cada podcast y de cada episodio, y una caché de 24 h. El mismo código sirve en una pantalla de 360 px y en escritorio.
+La prueba técnica «Podcaster»: el top 100 de podcasts de iTunes, el detalle de cada podcast y de cada episodio.
 
 **En producción: <https://indicast-delta.vercel.app>.** El shell y cada remote están publicados por separado en Vercel, cada uno en su URL ([cómo se publica](#publicarlo-en-vercel)).
 
